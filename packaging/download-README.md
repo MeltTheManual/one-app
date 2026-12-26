@@ -5,7 +5,8 @@ Use your own service accounts. One App keeps sign-ins on your PC.
 
 ## Download and install
 
-Open the `OneApp-Setup.exe` file you received.
+Download `OneApp-Setup.exe` from the
+[latest release](https://github.com/MeltTheManual/one-app/releases/latest) and open it.
 After installation, search for **One App** in Windows Search or open it from the
 Start menu. Setup also offers a Desktop shortcut.
 

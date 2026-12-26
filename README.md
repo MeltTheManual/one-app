@@ -25,6 +25,23 @@ release. The service is still signed in and still at the place where you left it
 
 ![The Settings page with service switches and start screen order](docs/images/settings.png)
 
+## Download
+
+1. Open the [latest release](https://github.com/MeltTheManual/one-app/releases/latest) and
+   download `OneApp-Setup.exe`.
+2. Run it, then open **One App** from the Start menu.
+
+You need Windows 10 22H2 or Windows 11 (x64). Setup includes .NET and installs WebView2 if it
+is missing. Setup is not signed, so Windows can show an unknown publisher warning. To check
+your download, compare its SHA-256 with the value on the release page:
+
+```powershell
+Get-FileHash OneApp-Setup.exe
+```
+
+One App does not update itself. For a newer version, quit One App from its tray icon and run
+the new Setup. Your sign-ins stay.
+
 ## Privacy
 
 - You sign in on each service's own website. One App does not see or ask for your password.
