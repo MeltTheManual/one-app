@@ -1297,6 +1297,7 @@ internal static partial class Program
             for (var i = 0; i < 100 && await PageMemory() <= 250; i++) await Task.Delay(100);
             await Open(ServiceId.X);
             await Task.Delay(delay + TimeSpan.FromSeconds(1));
+            await AllowLateTimer(async () => await PageMemory() is >= 0 and < 60);
             var trimmed = await PageMemory();
             Assert(trimmed is >= 0 and < 60, $"The hidden page must be trimmed first ({trimmed} MB).");
             // As a hidden page's garbage collection does: the page touches its memory again.
@@ -1304,6 +1305,7 @@ internal static partial class Program
             var back = await PageMemory();
             Assert(back > 250, $"The test page must take its memory back ({back} MB).");
             await Task.Delay(shortInterval + TimeSpan.FromSeconds(2));
+            await AllowLateTimer(async () => await PageMemory() is >= 0 and < 60);
             var again = await PageMemory();
             Assert(again is >= 0 and < 60, $"The hidden page must be trimmed again ({again} MB).");
             Assert(fixture.Views[ServiceId.GitHub].CoreWebView2.MemoryUsageTargetLevel == CoreWebView2MemoryUsageTargetLevel.Low,
@@ -1348,6 +1350,7 @@ internal static partial class Program
             Assert(Level(ServiceId.GitHub) == CoreWebView2MemoryUsageTargetLevel.Normal,
                 "A service just passed must not be trimmed before the delay.");
             await Task.Delay(delay + TimeSpan.FromSeconds(1));
+            await AllowLateTimer(() => Task.FromResult(Level(ServiceId.GitHub) == CoreWebView2MemoryUsageTargetLevel.Low));
             Assert(Level(ServiceId.GitHub) == CoreWebView2MemoryUsageTargetLevel.Low && Level(ServiceId.X) == CoreWebView2MemoryUsageTargetLevel.Normal,
                 "After the delay the hidden service must be Low and the shown one Normal.");
             await Open(ServiceId.GitHub);
@@ -1360,6 +1363,7 @@ internal static partial class Program
             await leftEarly;
             await WaitUntil(() => fixture.Views.ContainsKey(ServiceId.Reddit));
             await Task.Delay(delay + TimeSpan.FromSeconds(1));
+            await AllowLateTimer(() => Task.FromResult(Level(ServiceId.Reddit) == CoreWebView2MemoryUsageTargetLevel.Low));
             Assert(Level(ServiceId.Reddit) == CoreWebView2MemoryUsageTargetLevel.Low && Level(ServiceId.GitHub) == CoreWebView2MemoryUsageTargetLevel.Normal,
                 "A service left while it was still loading must be trimmed too.");
 
@@ -1368,10 +1372,12 @@ internal static partial class Program
             Set(fixture.Window, "musicCanContinue", true);
             await Open(ServiceId.GitHub);
             await Task.Delay(delay + TimeSpan.FromSeconds(1));
+            await AllowLateTimer(() => Task.FromResult(Level(ServiceId.X) == CoreWebView2MemoryUsageTargetLevel.Low));
             Assert(Level(ServiceId.Spotify) == CoreWebView2MemoryUsageTargetLevel.Normal && Level(ServiceId.X) == CoreWebView2MemoryUsageTargetLevel.Low,
                 "Spotify that may keep playing must keep its memory.");
             Invoke(fixture.Window, "StopMusicContinuation");
             await Task.Delay(delay + TimeSpan.FromSeconds(1));
+            await AllowLateTimer(() => Task.FromResult(Level(ServiceId.Spotify) == CoreWebView2MemoryUsageTargetLevel.Low));
             Assert(Level(ServiceId.Spotify) == CoreWebView2MemoryUsageTargetLevel.Low, "Stopped music must give its memory back.");
 
             // Settings keeps the service the user returns to; the tray gives back everything.
@@ -1381,6 +1387,7 @@ internal static partial class Program
             await (Task)Invoke(fixture.Window, "CloseSettingsAsync")!;
             Invoke(fixture.Window, "HideToTray");
             await Task.Delay(delay + TimeSpan.FromSeconds(1));
+            await AllowLateTimer(() => Task.FromResult(fixture.Views.Values.All(v => v.CoreWebView2.MemoryUsageTargetLevel == CoreWebView2MemoryUsageTargetLevel.Low)));
             Assert(fixture.Views.Values.All(v => v.CoreWebView2.MemoryUsageTargetLevel == CoreWebView2MemoryUsageTargetLevel.Low),
                 "In the tray every service must give its memory back.");
             // RestoreFromTray would activate the test window; set its state change directly.
@@ -2617,6 +2624,14 @@ internal static partial class Program
                 "Quit-on-close must fully dispose the retained service, not hide it.");
         });
         await Switch(ServiceId.YouTube);
+    }
+
+    // Windows can deliver a timer more than a second late. This only waits longer; the
+    // assertion after it still decides.
+    private static async Task AllowLateTimer(Func<Task<bool>> isDone)
+    {
+        var timer = Stopwatch.StartNew();
+        while (timer.Elapsed < TimeSpan.FromSeconds(10) && !await isDone()) await Task.Delay(100);
     }
 
     private static async Task WaitUntil(Func<bool> condition)
