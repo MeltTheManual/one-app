@@ -1,0 +1,156 @@
+<Window x:Class="OneApp.LyricsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:OneApp"
+        Title="Lyrics"
+        Width="300" Height="560" MinWidth="240" MinHeight="220"
+        WindowStyle="None" ResizeMode="CanResize"
+        ShowInTaskbar="False" ShowActivated="False" Topmost="True"
+        WindowStartupLocation="Manual"
+        Background="#1E0A11"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Window.Resources>
+        <SolidColorBrush x:Key="Gold" Color="#FFD08A" />
+        <SolidColorBrush x:Key="Blush" Color="#DDB0A8" />
+        <SolidColorBrush x:Key="Cream" Color="#FBEDE2" />
+        <Style x:Key="RoundButton" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Foreground" Value="{StaticResource Blush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="Fill" Fill="{TemplateBinding Background}" />
+                            <Ellipse x:Name="Hover" Fill="#1FFBEDE2" Opacity="0" />
+                            <Ellipse x:Name="Focus" Stroke="{StaticResource Gold}" StrokeThickness="1.5" Opacity="0" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Focus" Property="Opacity" Value="1" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="Frame" BorderBrush="#4F362B" BorderThickness="0">
+        <Border.Background>
+            <!-- One soft light behind the line you hear now. -->
+            <RadialGradientBrush Center="0.32,0.47" GradientOrigin="0.32,0.47" RadiusX="1.15" RadiusY="0.5">
+                <GradientStop Color="#6B1B2E" Offset="0" />
+                <GradientStop Color="#3A0F1B" Offset="0.58" />
+                <GradientStop Color="#1E0A11" Offset="1" />
+            </RadialGradientBrush>
+        </Border.Background>
+        <Grid>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel x:Name="Header" Grid.Row="0" Margin="20,16,112,8">
+                <TextBlock x:Name="SongTitle" Text="Lyrics" FontFamily="Georgia" FontStyle="Italic" FontSize="17"
+                           Foreground="{StaticResource Cream}" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="SongArtist" Text="Spotify in One App" Margin="0,2,0,0" FontFamily="Segoe UI" FontSize="12"
+                           Foreground="{StaticResource Blush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <Grid x:Name="LyricsArea" Grid.Row="1" ClipToBounds="True" Background="Transparent">
+                <Grid.OpacityMask>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#00000000" Offset="0" />
+                        <GradientStop Color="#FF000000" Offset="0.1" />
+                        <GradientStop Color="#FF000000" Offset="0.88" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </LinearGradientBrush>
+                </Grid.OpacityMask>
+                <local:LyricsLinesPanel x:Name="LinesPanel" VerticalAlignment="Top" Margin="20,0">
+                    <local:LyricsLinesPanel.RenderTransform>
+                        <TranslateTransform x:Name="LinesOffset" />
+                    </local:LyricsLinesPanel.RenderTransform>
+                </local:LyricsLinesPanel>
+                <StackPanel x:Name="MessagePanel" VerticalAlignment="Center" Margin="24,0">
+                    <TextBlock x:Name="MessageTitle" FontFamily="Georgia" FontStyle="Italic" FontSize="21"
+                               Foreground="{StaticResource Cream}" TextWrapping="Wrap" LineHeight="26" />
+                    <TextBlock x:Name="MessageDetail" Margin="0,8,0,0" FontFamily="Segoe UI" FontSize="12.5"
+                               Foreground="{StaticResource Blush}" TextWrapping="Wrap" LineHeight="18" />
+                </StackPanel>
+            </Grid>
+
+            <!-- The small sizes: the line you hear now, and in Two lines the next line too. -->
+            <StackPanel x:Name="CompactPanel" Grid.Row="1" VerticalAlignment="Center" Margin="16,0" Visibility="Collapsed">
+                <TextBlock x:Name="CompactNow" FontFamily="Georgia" FontStyle="Italic" FontWeight="Bold" FontSize="20" LineStackingStrategy="BlockLineHeight"
+                           Foreground="{StaticResource Gold}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis">
+                    <TextBlock.RenderTransform>
+                        <TranslateTransform x:Name="CompactNowOffset" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+                <TextBlock x:Name="CompactNext" Margin="0,5,0,0" FontFamily="Georgia" FontSize="14"
+                           Foreground="{StaticResource Blush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <Grid x:Name="Track" Grid.Row="2" Height="8" Margin="20,0" SizeChanged="Track_SizeChanged">
+                <Rectangle Height="2" RadiusX="1" RadiusY="1" Fill="#2EFBEDE2" VerticalAlignment="Center" />
+                <Rectangle x:Name="TrackFill" Height="2" RadiusX="1" RadiusY="1" Fill="{StaticResource Gold}"
+                           HorizontalAlignment="Left" VerticalAlignment="Center" Width="0" />
+                <Ellipse x:Name="TrackDot" Width="8" Height="8" Fill="{StaticResource Gold}" HorizontalAlignment="Left">
+                    <Ellipse.RenderTransform>
+                        <TranslateTransform x:Name="TrackDotOffset" X="-4" />
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+            </Grid>
+
+            <Grid x:Name="Footer" Grid.Row="3" Margin="20,8,20,13">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ElapsedText" Grid.Column="0" Text="0:00" FontFamily="Segoe UI" FontSize="11.5"
+                           Foreground="{StaticResource Blush}" />
+                <TextBlock x:Name="SourceText" Grid.Column="1" Text="Lyrics from LRCLIB" FontFamily="Segoe UI" FontSize="11"
+                           Foreground="#B08088" Margin="8,0" />
+                <TextBlock x:Name="DurationText" Grid.Column="2" Text="0:00" FontFamily="Segoe UI" FontSize="11.5"
+                           Foreground="{StaticResource Blush}" HorizontalAlignment="Right" />
+            </Grid>
+
+        </Grid>
+            <!-- Above the content, so the buttons take no row space. In One line they show only while the pointer is on the window. -->
+            <Border x:Name="Controls" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Margin="0,12,8,0" Padding="4" CornerRadius="18" Background="Transparent">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="SizeButton" Style="{StaticResource RoundButton}" Margin="0" Click="SizeButton_Click">
+                        <TextBlock x:Name="SizeIcon" Text="&#xE73F;" FontFamily="Segoe MDL2 Assets" FontSize="12" />
+                    </Button>
+                    <Button x:Name="PinButton" Style="{StaticResource RoundButton}" Click="PinButton_Click">
+                        <TextBlock x:Name="PinIcon" Text="&#xE840;" FontFamily="Segoe MDL2 Assets" FontSize="13" />
+                    </Button>
+                    <Button x:Name="CloseButton" Style="{StaticResource RoundButton}"
+                            ToolTip="Close lyrics" AutomationProperties.Name="Close lyrics" Click="CloseButton_Click">
+                        <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" />
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

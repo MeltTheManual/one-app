@@ -1,0 +1,47 @@
+{
+  "sourceFiles": [
+    "src/OneApp/App.xaml",
+    "src/OneApp/App.xaml.cs",
+    "src/OneApp/SingleInstance.cs",
+    "src/OneApp/AssemblyInfo.cs",
+    "src/OneApp/MainWindow.QuickGuide.cs",
+    "src/OneApp/MainWindow.Settings.cs",
+    "src/OneApp/MainWindow.StartChooser.cs",
+    "src/OneApp/MainWindow.StartOrder.cs",
+    "src/OneApp/MainWindow.WheelLayout.cs",
+    "src/OneApp/MainWindow.Popups.cs",
+    "src/OneApp/MainWindow.Lyrics.cs",
+    "src/OneApp/Lyrics.cs",
+    "src/OneApp/LyricsScript.cs",
+    "src/OneApp/LyricsWindow.xaml",
+    "src/OneApp/LyricsWindow.xaml.cs",
+    "src/OneApp/AppPreferences.cs",
+    "src/OneApp/MainWindow.xaml",
+    "src/OneApp/MainWindow.xaml.cs",
+    "src/OneApp/OneApp.csproj",
+    "src/OneApp/Assets/OneApp.ico",
+    "src/OneApp/Assets/OneApp.svg",
+    "src/OneApp/Assets/SettingsBackdrop.jpg",
+    "src/OneApp/Assets/ServiceLogos/GitHub.png",
+    "src/OneApp/Assets/ServiceLogos/Instagram.png",
+    "src/OneApp/Assets/ServiceLogos/HackerTube.png",
+    "src/OneApp/Assets/ServiceLogos/LinkedIn.png",
+    "src/OneApp/Assets/ServiceLogos/Reddit.png",
+    "src/OneApp/Assets/ServiceLogos/WhatsApp.png",
+    "src/OneApp/Assets/ServiceLogos/WhatsAppWhite.png",
+    "src/OneApp/Assets/ServiceLogos/X.png",
+    "src/OneApp/Assets/ServiceLogos/Spotify.png",
+    "src/OneApp/Assets/ServiceLogos/YouTube.png"
+  ],
+  "packageFiles": [
+    "packaging/OneApp.iss",
+    "packaging/USER-README.txt",
+    "packaging/THIRD-PARTY-NOTICES.txt",
+    "packaging/download-README.md"
+  ],
+  "distributableFiles": [
+    "OneApp-Setup.exe",
+    "OneApp-Setup.exe.sha256",
+    "OneApp-Install-Guide.md"
+  ]
+}

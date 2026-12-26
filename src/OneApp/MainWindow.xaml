@@ -1,0 +1,1533 @@
+<Window x:Class="OneApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="One App" Height="720" Width="1280" MinWidth="540" MinHeight="460"
+        Icon="Assets/OneApp.ico"
+        Background="#FF202124"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <Style x:Key="SettingsBackButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="#675F58" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="9,6" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="#282421" />
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#EBE6DF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#B46E50" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsPrimaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="#302B27" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="19,9" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#504841" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#B46E50" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonBorder" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GuideGhostButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#C9D2DE" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Padding" Value="16,10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonSurface" CornerRadius="11" Background="Transparent"
+                                BorderBrush="Transparent" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="#24FFFFFF" />
+                                <Setter Property="Foreground" Value="#F4F7FB" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#5CF0E0" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsToggleRow" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#F2F6FB" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="RowSurface" Background="Transparent" BorderBrush="#22FFFFFF"
+                                BorderThickness="0,1,0,0" Padding="20,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" VerticalAlignment="Center" />
+                                <Border x:Name="Track" Grid.Column="1" Width="44" Height="24" CornerRadius="12"
+                                        Background="#FF3A4554" BorderBrush="Transparent" BorderThickness="1.5"
+                                        VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <Ellipse x:Name="Knob" Width="18" Height="18" Margin="2,0"
+                                             HorizontalAlignment="Left" Fill="#FFC9D2DE" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background">
+                                    <Setter.Value>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#1CEBD7" Offset="0" />
+                                            <GradientStop Color="#42D9F3" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right" />
+                                <Setter TargetName="Knob" Property="Fill" Value="#FFFFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowSurface" Property="Background" Value="#14FFFFFF" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#FFF4F7FB" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="RowSurface" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsOutlineButton" TargetType="Button" BasedOn="{StaticResource GuideGhostButton}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonSurface" CornerRadius="9" Background="#0DFFFFFF"
+                                BorderBrush="#33FFFFFF" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="#24FFFFFF" />
+                                <Setter Property="Foreground" Value="#F4F7FB" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#5CF0E0" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.35" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsNavButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#B9C3D1" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="Padding" Value="14,9" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="NavSurface" Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent" BorderThickness="1" CornerRadius="13"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NavSurface" Property="Background" Value="#243A45" />
+                                <Setter Property="Foreground" Value="#E9FAF8" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="NavSurface" Property="BorderBrush" Value="#35DCC9" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StartServiceTile" TargetType="Button">
+            <Setter Property="Width" Value="140" />
+            <Setter Property="Height" Value="128" />
+            <Setter Property="Margin" Value="7" />
+            <Setter Property="Foreground" Value="#F4F7FB" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="TileSurface" Background="#B51C222B" BorderBrush="#62596770"
+                                BorderThickness="1.5" CornerRadius="18">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding (AutomationProperties.AcceleratorKey), RelativeSource={RelativeSource TemplatedParent}}"
+                                           Foreground="#8D99AA" FontSize="13" FontWeight="Normal"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="13,9,0,0" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="#D9283140" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush"
+                                        Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="#D9283140" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush"
+                                        Value="{Binding BorderBrush, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="#E6151A22" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="StartOrderTile" TargetType="Button">
+            <Setter Property="Height" Value="100" />
+            <Setter Property="Margin" Value="5" />
+            <Setter Property="Foreground" Value="#F4F7FB" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="TileSurface" Background="#FF1A212B" BorderBrush="#62596770"
+                                BorderThickness="1.5" CornerRadius="14">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TileNumber"
+                                           Text="{Binding (AutomationProperties.AcceleratorKey), RelativeSource={RelativeSource TemplatedParent}}"
+                                           Foreground="#A9B4C3" FontSize="13"
+                                           HorizontalAlignment="Left" VerticalAlignment="Top" Margin="11,7,0,0" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="#FF283140" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush" Value="#BF42D9F3" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="TileSurface" Property="Background" Value="#FF283140" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush" Value="#BF42D9F3" />
+                            </Trigger>
+                            <Trigger Property="Tag" Value="chosen">
+                                <Setter TargetName="TileSurface" Property="Background" Value="#FF17323C" />
+                                <Setter TargetName="TileSurface" Property="BorderBrush" Value="#FF42D9F3" />
+                                <Setter TargetName="TileNumber" Property="Foreground" Value="#FF42D9F3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GuideKey" TargetType="ContentControl">
+            <Setter Property="Foreground" Value="#EEF2F7" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Border MinWidth="34" Padding="10,5" CornerRadius="7" Background="#FF232B37"
+                                BorderBrush="#FF4A5566" BorderThickness="1,1,1,3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GuidePrimaryButton" TargetType="Button">
+            <Setter Property="Foreground" Value="#FF061316" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="22,10" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonSurface" CornerRadius="11" BorderBrush="Transparent"
+                                BorderThickness="2" Padding="{TemplateBinding Padding}">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#1CEBD7" Offset="0" />
+                                    <GradientStop Color="#42D9F3" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="#F4F7FB" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.75" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="ServiceMarkReddit">
+            <Grid Width="88" Height="88"><Image Source="Assets/ServiceLogos/Reddit.png" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkGitHub">
+            <Grid Width="88" Height="88"><Border Width="76" Height="76" CornerRadius="21" Background="#FF181717"><Image Source="Assets/ServiceLogos/GitHub.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkYouTube">
+            <Grid Width="88" Height="88"><Image Source="Assets/ServiceLogos/YouTube.png" Width="88" Height="62" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkSpotify">
+            <Grid Width="88" Height="88"><Image Source="Assets/ServiceLogos/Spotify.png" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkX">
+            <Grid Width="88" Height="88"><Border Width="76" Height="76" CornerRadius="20" Background="#FF080A0D" BorderBrush="#FF252A32" BorderThickness="1"><Image Source="Assets/ServiceLogos/X.png" Width="50" Height="51" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkWhatsApp">
+            <Grid Width="88" Height="88"><Border Width="76" Height="76" CornerRadius="38" Background="#FF25D366"><Image Source="Assets/ServiceLogos/WhatsAppWhite.png" Width="54" Height="54" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkInstagram">
+            <Grid Width="88" Height="88"><Image Source="Assets/ServiceLogos/Instagram.png" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkHackerTube">
+            <Grid Width="88" Height="88"><Image Source="Assets/ServiceLogos/HackerTube.png" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceMarkLinkedIn">
+            <Grid Width="88" Height="88"><Image Source="Assets/ServiceLogos/LinkedIn.png" Width="72" Height="72" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileReddit">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/Reddit.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileGitHub">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" Background="#FF181717" BorderBrush="#29FFFFFF" BorderThickness="1"><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/GitHub.png" Width="38" Height="38" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileYouTube">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/YouTube.png" Width="56" Height="40" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileSpotify">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/Spotify.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileX">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" Background="#FF080A0D" BorderBrush="#29FFFFFF" BorderThickness="1"><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/X.png" Width="29" Height="29" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileWhatsApp">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Grid Width="52" Height="52"><Ellipse Fill="#FF25D366" /><Image Source="Assets/ServiceLogos/WhatsAppWhite.png" Width="42" Height="42" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileInstagram">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/Instagram.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileHackerTube">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/HackerTube.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ServiceTileLinkedIn">
+            <Grid Width="80" Height="80"><Border Width="76" Height="76" CornerRadius="21" BorderBrush="#29FFFFFF" BorderThickness="1"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1FFFFFFF" Offset="0" /><GradientStop Color="#0DFFFFFF" Offset="1" /></LinearGradientBrush></Border.Background><Grid><Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1AFFFFFF" Offset="0" /><GradientStop Color="#00FFFFFF" Offset="1" /></LinearGradientBrush></Border.Background></Border><Image Source="Assets/ServiceLogos/LinkedIn.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid></Border></Grid>
+        </DataTemplate>
+        <Style x:Key="SettingsScrollThumb" TargetType="Thumb">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Border Background="#38FFFFFF" CornerRadius="3" Margin="2,0" />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="SettingsScrollBar" TargetType="ScrollBar">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True"
+                                   Minimum="{TemplateBinding Minimum}"
+                                   Maximum="{TemplateBinding Maximum}"
+                                   Value="{TemplateBinding Value}"
+                                   ViewportSize="{TemplateBinding ViewportSize}">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False" />
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Style="{StaticResource SettingsScrollThumb}" />
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="RootGrid" Background="#FF202124">
+        <Grid x:Name="ViewHost" />
+
+        <Grid x:Name="ServiceLoadingOverlay" Panel.ZIndex="10" Background="#FF202124"
+              Visibility="Collapsed" IsHitTestVisible="False">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ContentControl x:Name="ServiceLoadingMark" Width="88" Height="88" Focusable="False"
+                                HorizontalAlignment="Center" />
+                <TextBlock x:Name="ServiceLoadingText" Text="Opening" Foreground="#FFC9D2DE"
+                           FontSize="16" HorizontalAlignment="Center" Margin="0,16,0,14"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Border Width="136" Height="4" CornerRadius="2" Background="#FF2A3340" ClipToBounds="True">
+                    <Border Width="48" Height="4" CornerRadius="2" HorizontalAlignment="Left">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                <GradientStop Color="#1CEBD7" Offset="0" />
+                                <GradientStop Color="#42D9F3" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <Border.RenderTransform>
+                            <TranslateTransform x:Name="ServiceLoadingBarOffset" />
+                        </Border.RenderTransform>
+                    </Border>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <Grid x:Name="PopupPanel" Panel.ZIndex="15" Background="#FF202124" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="#FF151A23" BorderBrush="#FF303846" BorderThickness="0,0,0,1">
+                <Grid Margin="6,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="PopupCloseButton" Style="{StaticResource GuideGhostButton}"
+                            Padding="12,5" FontSize="14" VerticalAlignment="Center"
+                            Click="PopupCloseButton_Click">
+                        <TextBlock x:Name="PopupBackText" Text="&#x2190;  Back" />
+                    </Button>
+                    <TextBlock x:Name="PopupTitle" Grid.Column="1" Margin="12,0,10,0"
+                               Foreground="#FF8E98A6" FontSize="13" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Border>
+            <Grid x:Name="PopupViewHost" Grid.Row="1" />
+        </Grid>
+
+        <Grid x:Name="ServiceFailureOverlay"
+              Panel.ZIndex="20"
+              Background="#FF202124"
+              Visibility="Collapsed">
+            <Border Width="440"
+                    MaxWidth="440"
+                    Padding="32"
+                    CornerRadius="22"
+                    Background="#FF151A23"
+                    BorderBrush="#FF303846"
+                    BorderThickness="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel>
+                    <Border Width="62"
+                            Height="62"
+                            Margin="0,0,0,22"
+                            CornerRadius="18"
+                            Background="#FF232B38"
+                            HorizontalAlignment="Left">
+                        <TextBlock Text="!"
+                                   Foreground="#FFF1F4F8"
+                                   FontFamily="Segoe UI"
+                                   FontSize="34"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock x:Name="FailureTitle"
+                               Text="This service could not load"
+                               Foreground="#FFF5F7FA"
+                               FontFamily="Segoe UI"
+                               FontSize="25"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap" />
+                    <TextBlock x:Name="FailureMessage"
+                               Margin="0,10,0,24"
+                               Text="Check your connection, then try again."
+                               Foreground="#FFB9C1CD"
+                               FontFamily="Segoe UI"
+                               FontSize="15"
+                               LineHeight="22"
+                               TextWrapping="Wrap" />
+                    <Button x:Name="RetryServiceButton"
+                            Width="124"
+                            Height="42"
+                            Content="Try again"
+                            Click="RetryServiceButton_Click"
+                            Background="#FFF4F7FB"
+                            Foreground="#FF111722"
+                            BorderThickness="0"
+                            FontFamily="Segoe UI"
+                            FontSize="14"
+                            FontWeight="SemiBold"
+                            HorizontalAlignment="Left"
+                            Cursor="Hand" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="SettingsPanel" Panel.ZIndex="30" Visibility="Collapsed" Focusable="True"
+              SizeChanged="SettingsPanel_SizeChanged"
+              TextOptions.TextFormattingMode="Display">
+            <Grid.Background>
+                <ImageBrush ImageSource="Assets/SettingsBackdrop.jpg" Stretch="UniformToFill" />
+            </Grid.Background>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="64" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0" Background="#4D0A101A" BorderBrush="#1FFFFFFF"
+                    BorderThickness="0,0,0,1" Padding="28,0">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="38" Height="38" CornerRadius="10" BorderThickness="1"
+                                BorderBrush="#334354" Background="#0B1420"
+                                SnapsToDevicePixels="True" UseLayoutRounding="True">
+                            <Ellipse Width="19" Height="19" StrokeThickness="2"
+                                     SnapsToDevicePixels="True" UseLayoutRounding="True">
+                                <Ellipse.Stroke>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#1CEBD7" Offset="0" />
+                                        <GradientStop Color="#42D9F3" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Stroke>
+                            </Ellipse>
+                        </Border>
+                        <TextBlock Text="One App" Foreground="#F4F7FB" FontSize="17" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="12,0,14,0" />
+                        <Border Width="1" Height="20" Background="#45515F" Margin="0,0,14,0" />
+                        <TextBlock Text="Settings" Foreground="#FFA9B4C3" FontSize="15" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button x:Name="SettingsBackButton" Click="SettingsBack_Click" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Style="{StaticResource SettingsOutlineButton}" FontSize="14" Padding="14,8"
+                            AutomationProperties.Name="Home, return to the open service">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="15"
+                                       VerticalAlignment="Center" Margin="0,0,9,0" />
+                            <TextBlock Text="Home" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock x:Name="SettingsHomeTarget" Foreground="#FFA9B4C3" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+            <ScrollViewer x:Name="SettingsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource SettingsScrollBar}" />
+                </ScrollViewer.Resources>
+                <StackPanel x:Name="SettingsContent" Width="700" HorizontalAlignment="Right"
+                            Margin="24,24,80,34">
+                    <TextBlock Text="Settings" Foreground="#F5F7FB" FontSize="34"
+                               FontWeight="SemiBold" />
+                    <TextBlock Text="Choose your services, arrange the start screen and the wheel, and set how One App behaves."
+                               Foreground="#FFA9B4C3" FontSize="14" TextWrapping="Wrap" Margin="0,4,0,20" />
+                    <Border x:Name="SettingsServicesCard" Background="#B51C222B" BorderBrush="#62596770" BorderThickness="1" CornerRadius="18" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid Margin="20,16,20,12">
+                                <StackPanel Margin="0,0,90,0">
+                                    <TextBlock Text="Services" Foreground="#F5F7FB" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="Turn a service off to hide it from the wheel and the start screen."
+                                               Foreground="#FFA3AFBE" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <TextBlock x:Name="SettingsServicesCount" Text="9 of 9 on" Foreground="#FF8D99AA"
+                                           FontSize="13" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0" />
+                            </Grid>
+                            <UniformGrid x:Name="SettingsServicesGrid" Columns="2">
+                                <CheckBox x:Name="YouTubeSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show YouTube in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/YouTube.png" Width="30" Height="22" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="YouTube" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="SpotifySetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show Spotify in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/Spotify.png" Width="27" Height="27" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="Spotify" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="XSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show X in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/X.png" Width="22" Height="23" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="X" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="RedditSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show Reddit in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/Reddit.png" Width="28" Height="28" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="Reddit" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="WhatsAppSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show WhatsApp in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/WhatsApp.png" Width="26" Height="26" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="WhatsApp" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="InstagramSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show Instagram in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/Instagram.png" Width="26" Height="26" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="Instagram" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="GitHubSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show GitHub in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/GitHub.png" Width="25" Height="25" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="GitHub" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="HackerTubeSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show HackerTube in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/HackerTube.png" Width="25" Height="25" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="HackerTube" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                                <CheckBox x:Name="LinkedInSetting" Style="{StaticResource SettingsToggleRow}"
+                                          Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                          AutomationProperties.Name="Show LinkedIn in the wheel">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Grid Width="34" Height="30" VerticalAlignment="Center"><Image Source="Assets/ServiceLogos/LinkedIn.png" Width="25" Height="25" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                        <TextBlock Text="LinkedIn" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </UniformGrid>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="SettingsStartOrderCard" Background="#B51C222B" BorderBrush="#62596770" BorderThickness="1" CornerRadius="18" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid Margin="20,16,20,10">
+                                <StackPanel Margin="0,0,170,0">
+                                    <TextBlock Text="Start screen order" Foreground="#F5F7FB" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock x:Name="StartOrderHint" Foreground="#FFA3AFBE" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <Button x:Name="ResetStartOrderButton"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Style="{StaticResource SettingsOutlineButton}" Click="ResetStartOrder_Click"
+                                        AutomationProperties.Name="Reset the start screen to the default order">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Reset to default" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <UniformGrid x:Name="StartOrderGrid" Margin="15,0,15,15" Background="Transparent"
+                                         AutomationProperties.Name="Start screen order editor"
+                                         PreviewMouseLeftButtonDown="StartOrder_PreviewMouseLeftButtonDown"
+                                         PreviewMouseMove="StartOrder_PreviewMouseMove"
+                                         PreviewMouseLeftButtonUp="StartOrder_PreviewMouseLeftButtonUp"
+                                         LostMouseCapture="StartOrder_LostMouseCapture" />
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="SettingsWheelCard" Background="#B51C222B" BorderBrush="#62596770" BorderThickness="1" CornerRadius="18" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid Margin="20,16,20,4">
+                                <StackPanel Margin="0,0,170,0">
+                                    <TextBlock Text="Wheel layout" Foreground="#F5F7FB" FontSize="18" FontWeight="SemiBold" />
+                                    <TextBlock Text="Drag or click two tiles to swap."
+                                               Foreground="#FFA3AFBE" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button x:Name="ResetWheelLayoutButton"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Style="{StaticResource SettingsOutlineButton}" Click="ResetWheelLayout_Click"
+                                        AutomationProperties.Name="Reset the wheel layout to the default order">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Reset to default" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <Viewbox Width="320" Height="320" Margin="12,6,12,22" HorizontalAlignment="Center">
+                                <Canvas x:Name="WheelLayoutCanvas" Width="500" Height="500" Background="Transparent"
+                                        Cursor="Hand" AutomationProperties.Name="Wheel layout editor"
+                                        MouseLeftButtonDown="WheelLayout_MouseLeftButtonDown"
+                                        MouseMove="WheelLayout_MouseMove"
+                                        MouseLeave="WheelLayout_MouseLeave"
+                                        MouseLeftButtonUp="WheelLayout_MouseLeftButtonUp"
+                                        LostMouseCapture="WheelLayout_LostMouseCapture" />
+                            </Viewbox>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="SettingsGeneralCard" Background="#B51C222B" BorderBrush="#62596770" BorderThickness="1" CornerRadius="18" Margin="0,0,0,18">
+                        <StackPanel>
+                            <StackPanel Margin="20,16,20,12">
+                                <TextBlock Text="General" Foreground="#F5F7FB" FontSize="18" FontWeight="SemiBold" />
+                                <TextBlock Text="How One App starts, closes and plays music."
+                                           Foreground="#FFA3AFBE" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <CheckBox x:Name="KeepMusicPlayingSetting" Style="{StaticResource SettingsToggleRow}"
+                                      Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                      AutomationProperties.Name="Keep Spotify playing">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Image Source="Assets/ServiceLogos/Spotify.png" Width="24" Height="24" VerticalAlignment="Center" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <TextBlock Text="Keep Spotify playing" TextWrapping="Wrap" />
+                                        <TextBlock Text="Spotify keeps playing when you switch services. Closing One App always stops it." FontSize="12.5" Foreground="#FFA3AFBE"
+                                                   TextWrapping="Wrap" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </CheckBox>
+                            <CheckBox x:Name="StartupSetting" Style="{StaticResource SettingsToggleRow}"
+                                      Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                      AutomationProperties.Name="Start One App with Windows">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Viewbox Width="22" Height="22" VerticalAlignment="Center"><Path Data="M3,5 L13,3 V13 H3 Z M15,3 L26,1 V13 H15 Z M3,15 H13 V25 L3,23 Z M15,15 H26 V27 L15,25 Z" Fill="White" SnapsToDevicePixels="True" /></Viewbox>
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <TextBlock Text="Start with Windows" TextWrapping="Wrap" />
+                                        <TextBlock Text="Opens One App when you sign in to Windows." FontSize="12.5" Foreground="#FFA3AFBE"
+                                                   TextWrapping="Wrap" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </CheckBox>
+                            <CheckBox x:Name="CloseToTraySetting" Style="{StaticResource SettingsToggleRow}"
+                                      Checked="SettingsOptionChanged" Unchecked="SettingsOptionChanged"
+                                      AutomationProperties.Name="Close to tray">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="19" CornerRadius="3" BorderBrush="White" BorderThickness="2" VerticalAlignment="Center" HorizontalAlignment="Left" SnapsToDevicePixels="True"><Rectangle Height="2" Fill="White" VerticalAlignment="Top" Margin="0,3,0,0" /></Border>
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <TextBlock Text="Close to tray" TextWrapping="Wrap" />
+                                        <TextBlock Text="Closing the window keeps One App running in the tray. Turn it off to quit instead." FontSize="12.5" Foreground="#FFA3AFBE"
+                                                   TextWrapping="Wrap" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                            </CheckBox>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="SettingsGuideCard" Background="#B51C222B" BorderBrush="#62596770" BorderThickness="1" CornerRadius="18" Margin="0,0,0,18" Padding="20,16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="44" Height="44" CornerRadius="12" BorderThickness="1"
+                                    BorderBrush="#334354" Background="#0B1420" VerticalAlignment="Center">
+                                <Ellipse Width="20" Height="20" StrokeThickness="2">
+                                    <Ellipse.Stroke>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#1CEBD7" Offset="0" />
+                                            <GradientStop Color="#42D9F3" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Ellipse.Stroke>
+                                </Ellipse>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="16,0,16,0" VerticalAlignment="Center">
+                                <TextBlock Text="One App guide" Foreground="#F5F7FB" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock Text="Three short steps: switching services, Settings, full screen and lyrics, and keyboard shortcuts."
+                                           Foreground="#FFA3AFBE" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button x:Name="ShowQuickGuideButton" Grid.Column="2" Content="Open guide"
+                                    Click="ShowQuickGuide_Click" Style="{StaticResource GuidePrimaryButton}"
+                                    FontSize="14" Padding="18,9" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Show the One App quick guide" />
+                        </Grid>
+                    </Border>
+                    <TextBlock x:Name="SettingsStatus" Foreground="#FFE8B1" FontSize="13"
+                               TextWrapping="Wrap" Margin="4,0,0,8"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="SettingsVersionText" Foreground="#FF6F7B8C" FontSize="12" Margin="4,0,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        <Grid x:Name="StartChooserPanel" Panel.ZIndex="35" Visibility="Collapsed" Focusable="True"
+              FocusVisualStyle="{x:Null}" TextOptions.TextFormattingMode="Display">
+            <Grid.Background>
+                <ImageBrush ImageSource="Assets/SettingsBackdrop.jpg" Stretch="UniformToFill" />
+            </Grid.Background>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource SettingsScrollBar}" />
+                </ScrollViewer.Resources>
+                <StackPanel MaxWidth="1110" Margin="24,32" HorizontalAlignment="Center"
+                            VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,22">
+                        <Border Width="46" Height="46" CornerRadius="11" BorderThickness="1"
+                                BorderBrush="#334354" Background="#0B1420"
+                                SnapsToDevicePixels="True" UseLayoutRounding="True">
+                            <Ellipse Width="24" Height="24" StrokeThickness="2"
+                                     SnapsToDevicePixels="True" UseLayoutRounding="True">
+                                <Ellipse.Stroke>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#1CEBD7" Offset="0" />
+                                        <GradientStop Color="#42D9F3" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Stroke>
+                            </Ellipse>
+                        </Border>
+                        <TextBlock Text="One App" Foreground="#F4F7FB" FontSize="18" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Margin="14,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="Where do you want to start?" Foreground="#F5F7FB" FontSize="34"
+                               FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,30" />
+                    <WrapPanel x:Name="StartChooserServices" HorizontalAlignment="Center" MaxWidth="616">
+                        <Button Style="{StaticResource StartServiceTile}" Tag="YouTube" BorderBrush="#FFFF3B47"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with YouTube">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/YouTube.png" Width="58" Height="50" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="YouTube" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="Spotify" BorderBrush="#FF1ED760"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with Spotify">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/Spotify.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="Spotify" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="X" BorderBrush="#FFDFECFF"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with X">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/X.png" Width="42" Height="44" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="X" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="Reddit" BorderBrush="#FFFF6824"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with Reddit">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/Reddit.png" Width="54" Height="54" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="Reddit" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="WhatsApp" BorderBrush="#FF25D366"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with WhatsApp">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/WhatsApp.png" Width="50" Height="50" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="WhatsApp" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="Instagram" BorderBrush="#FFE1306C"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with Instagram">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/Instagram.png" Width="50" Height="50" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="Instagram" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="GitHub" BorderBrush="#FFF0F6FC"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with GitHub">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/GitHub.png" Width="46" Height="46" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="GitHub" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="HackerTube" BorderBrush="#FFFF6600"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with HackerTube">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/HackerTube.png" Width="48" Height="48" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="HackerTube" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource StartServiceTile}" Tag="LinkedIn" BorderBrush="#FF378FE9"
+                                Click="StartChooserService_Click" AutomationProperties.Name="Start with LinkedIn">
+                            <StackPanel>
+                                <Grid Height="56"><Image Source="Assets/ServiceLogos/LinkedIn.png" Width="48" Height="48" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                                <TextBlock Text="LinkedIn" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        <Grid x:Name="QuickGuidePanel" Panel.ZIndex="40" Visibility="Collapsed"
+              TextOptions.TextFormattingMode="Display">
+            <Grid.Background>
+                <ImageBrush ImageSource="Assets/SettingsBackdrop.jpg" Stretch="UniformToFill" />
+            </Grid.Background>
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer.Resources>
+                    <Style TargetType="ScrollBar" BasedOn="{StaticResource SettingsScrollBar}" />
+                </ScrollViewer.Resources>
+                <StackPanel MaxWidth="820" Margin="24,22,24,22" VerticalAlignment="Center">
+                    <Grid Margin="0,0,0,16">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="36" Height="36" CornerRadius="9" BorderThickness="1"
+                                    BorderBrush="#334354" Background="#0B1420">
+                                <Ellipse Width="18" Height="18" StrokeThickness="2">
+                                    <Ellipse.Stroke>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#1CEBD7" Offset="0" />
+                                            <GradientStop Color="#42D9F3" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Ellipse.Stroke>
+                                </Ellipse>
+                            </Border>
+                            <TextBlock Text="One App guide" Foreground="#F4F7FB" FontSize="16"
+                                       FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" />
+                        </StackPanel>
+                        <Button x:Name="QuickGuideExitButton" Content="Skip guide"
+                                HorizontalAlignment="Right" Style="{StaticResource GuideGhostButton}"
+                                Click="QuickGuideExit_Click" />
+                    </Grid>
+                    <Border Background="#C2141A23" BorderBrush="#62596770" BorderThickness="1"
+                            CornerRadius="22" ClipToBounds="True">
+                        <StackPanel>
+                            <Border CornerRadius="21,21,0,0" BorderBrush="#33596770" BorderThickness="0,0,0,1">
+                                <Border.Background>
+                                    <RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.7" RadiusY="0.9">
+                                        <GradientStop Color="#FF1B2431" Offset="0" />
+                                        <GradientStop Color="#FF0D121A" Offset="1" />
+                                    </RadialGradientBrush>
+                                </Border.Background>
+                                <Viewbox Stretch="Uniform" MaxHeight="300" Margin="12,14">
+                                    <Canvas x:Name="QuickGuideCanvas" Width="720" Height="300" ClipToBounds="True"
+                                            TextOptions.TextFormattingMode="Ideal">
+                                        <Canvas x:Name="GuideWheelDemo" Width="300" Height="300" Canvas.Left="22" Canvas.Top="4">
+                                            <Canvas.RenderTransform><ScaleTransform ScaleX="0.78" ScaleY="0.78" /></Canvas.RenderTransform>
+                                            <Ellipse Width="292" Height="292" Canvas.Left="4" Canvas.Top="4" StrokeThickness="1">
+                                                <Ellipse.Fill>
+                                                    <RadialGradientBrush Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.6" RadiusY="0.6">
+                                                        <GradientStop Color="#C0141D2E" Offset="0" />
+                                                        <GradientStop Color="#D00A1120" Offset="0.78" />
+                                                        <GradientStop Color="#E605080F" Offset="1" />
+                                                    </RadialGradientBrush>
+                                                </Ellipse.Fill>
+                                                <Ellipse.Stroke>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                        <GradientStop Color="#47FFFFFF" Offset="0" />
+                                                        <GradientStop Color="#14FFFFFF" Offset="0.5" />
+                                                        <GradientStop Color="#29FFFFFF" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Ellipse.Stroke>
+                                            </Ellipse>
+                                            <Ellipse Width="192" Height="192" Canvas.Left="54" Canvas.Top="54" Stroke="#29FFFFFF" StrokeThickness="1" />
+                                            <Ellipse Width="2.4" Height="2.4" Canvas.Left="181.63" Canvas.Top="58.59" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="231.94" Canvas.Top="100.80" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="243.34" Canvas.Top="165.47" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="210.51" Canvas.Top="222.34" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="148.80" Canvas.Top="244.80" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="87.09" Canvas.Top="222.34" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="54.26" Canvas.Top="165.47" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="65.66" Canvas.Top="100.80" Fill="#47FFFFFF" /><Ellipse Width="2.4" Height="2.4" Canvas.Left="115.97" Canvas.Top="58.59" Fill="#47FFFFFF" />
+                                            <Canvas x:Name="GuideWheelHighlight" Opacity="0">
+                                                <Path Data="M 211.71,223.54 A 96,96 0 0 1 150.00,246.00" StrokeThickness="3.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                                    <Path.Stroke>
+                                                        <LinearGradientBrush MappingMode="Absolute" StartPoint="211.71,223.54" EndPoint="150.00,246.00">
+                                                            <GradientStop Color="#00DFECFF" Offset="0" />
+                                                            <GradientStop Color="#FFDFECFF" Offset="0.28" />
+                                                            <GradientStop Color="#FFDFECFF" Offset="0.72" />
+                                                            <GradientStop Color="#00DFECFF" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Path.Stroke>
+                                                    <Path.Effect><DropShadowEffect Color="#FFDFECFF" BlurRadius="14" ShadowDepth="0" Opacity="0.85" /></Path.Effect>
+                                                </Path>
+                                                <Line X1="165.05" Y1="191.35" X2="173.26" Y2="213.90" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                                    <Line.Stroke>
+                                                        <LinearGradientBrush MappingMode="Absolute" StartPoint="165.05,191.35" EndPoint="173.26,213.90">
+                                                            <GradientStop Color="#E642D9F3" Offset="0" />
+                                                            <GradientStop Color="#FFDFECFF" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Line.Stroke>
+                                                </Line>
+                                                <Border Width="54" Height="54" CornerRadius="15" Canvas.Left="155.83" Canvas.Top="213.21" BorderBrush="#FFDFECFF" BorderThickness="1.4">
+                                                    <Border.Effect><DropShadowEffect Color="#FFDFECFF" BlurRadius="18" ShadowDepth="0" Opacity="0.6" /></Border.Effect>
+                                                </Border>
+                                            </Canvas>
+                                            <ContentControl ContentTemplate="{StaticResource ServiceTileReddit}" Width="80" Height="80" Canvas.Left="126.00" Canvas.Top="30.00"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileGitHub}" Width="80" Height="80" Canvas.Left="187.71" Canvas.Top="52.46"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileYouTube}" Width="80" Height="80" Canvas.Left="220.54" Canvas.Top="109.33"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileSpotify}" Width="80" Height="80" Canvas.Left="209.14" Canvas.Top="174.00"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileX}" Width="80" Height="80" Canvas.Left="158.83" Canvas.Top="216.21"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileWhatsApp}" Width="80" Height="80" Canvas.Left="93.17" Canvas.Top="216.21"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileInstagram}" Width="80" Height="80" Canvas.Left="42.86" Canvas.Top="174.00"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileHackerTube}" Width="80" Height="80" Canvas.Left="31.46" Canvas.Top="109.33"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl><ContentControl ContentTemplate="{StaticResource ServiceTileLinkedIn}" Width="80" Height="80" Canvas.Left="64.29" Canvas.Top="52.46"><ContentControl.LayoutTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6" /></ContentControl.LayoutTransform></ContentControl>
+                                            <Ellipse Width="88" Height="88" Canvas.Left="106" Canvas.Top="106" StrokeThickness="1.4">
+                                                <Ellipse.Fill>
+                                                    <RadialGradientBrush Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.7" RadiusY="0.7">
+                                                        <GradientStop Color="#FF1A2740" Offset="0" />
+                                                        <GradientStop Color="#FF0A1220" Offset="1" />
+                                                    </RadialGradientBrush>
+                                                </Ellipse.Fill>
+                                                <Ellipse.Stroke>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#1CEBD7" Offset="0" />
+                                                        <GradientStop Color="#42D9F3" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Ellipse.Stroke>
+                                            </Ellipse>
+                                            <TextBlock x:Name="GuideWheelLabel" Width="88" Canvas.Left="106" Canvas.Top="138" TextAlignment="Center"
+                                                       Foreground="#F4F7FB" FontSize="16" FontWeight="SemiBold" Opacity="0" />
+                                        </Canvas>
+                                        <Canvas x:Name="GuideSwitchDemo">
+                                            <StackPanel Orientation="Horizontal" Canvas.Left="40" Canvas.Top="256"><Border Width="22" Height="22" CornerRadius="11" Background="#FF173338" BorderBrush="#FF5CF0E0" BorderThickness="1"><TextBlock Text="1" Foreground="#FF5CF0E0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="Hold Ctrl+Space, point at X" Foreground="#FFD5DCE6" FontSize="14" VerticalAlignment="Center" Margin="9,0,0,0" /></StackPanel>
+                                            <Canvas x:Name="GuideSwitchResult">
+                                                <Canvas Canvas.Left="300" Canvas.Top="92"><TextBlock Text="Release" Width="76" TextAlignment="Center" Foreground="#FF7FE9DC" FontSize="13" FontWeight="SemiBold" /><Path Canvas.Top="22" Stroke="#FF5CF0E0" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 4,10 L 70,10 M 60,2 L 71,10 L 60,18" /></Canvas>
+                                                <Border x:Name="GuideSwitchWindow" Width="302" Height="198" Canvas.Left="392" Canvas.Top="22" CornerRadius="12" Background="#FF0F141B" BorderBrush="#FF4A5566" BorderThickness="1"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="6" Opacity="0.55" /></Border.Effect><Grid><Grid.Clip><RectangleGeometry Rect="0,0,300,196" RadiusX="11" RadiusY="11" /></Grid.Clip><Canvas><Rectangle Width="300" Height="24" Fill="#FF151B24" /><Ellipse Width="10" Height="10" Canvas.Left="10" Canvas.Top="7" Stroke="#FF35DCC9" StrokeThickness="1.6" /><TextBlock Text="One App" Canvas.Left="27" Canvas.Top="5" Foreground="#FFC9D2DE" FontSize="10" /><Canvas Canvas.Top="24"><Rectangle Width="300" Height="172" Fill="#FF000000" /><Image Source="Assets/ServiceLogos/X.png" Width="18" Height="18" Canvas.Left="13" Canvas.Top="10" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /><Ellipse Width="12" Height="12" Canvas.Left="16" Canvas.Top="44" Fill="#FF2F3336" /><Ellipse Width="12" Height="12" Canvas.Left="16" Canvas.Top="70" Fill="#FF2F3336" /><Ellipse Width="12" Height="12" Canvas.Left="16" Canvas.Top="96" Fill="#FF2F3336" /><Ellipse Width="12" Height="12" Canvas.Left="16" Canvas.Top="122" Fill="#FF2F3336" /><Rectangle Width="1" Height="172" Canvas.Left="44" Fill="#FF2F3336" /><TextBlock Text="Home" Canvas.Left="56" Canvas.Top="7" Foreground="#FFE7E9EA" FontSize="13" FontWeight="Bold" /><TextBlock Text="For you" Canvas.Left="62" Canvas.Top="29" Foreground="#FFE7E9EA" FontSize="10" FontWeight="SemiBold" /><Rectangle Width="38" Height="3" Canvas.Left="60" Canvas.Top="43" RadiusX="1.5" RadiusY="1.5" Fill="#FF1D9BF0" /><TextBlock Text="Following" Canvas.Left="140" Canvas.Top="29" Foreground="#FF71767B" FontSize="10" /><Rectangle Width="256" Height="1" Canvas.Left="44" Canvas.Top="46" Fill="#FF2F3336" /><Ellipse Width="22" Height="22" Canvas.Left="54" Canvas.Top="54" Fill="#FF3A6EA5" /><Rectangle Width="96" Height="6" Canvas.Left="84" Canvas.Top="56" RadiusX="3" RadiusY="3" Fill="#FFE7E9EA" Opacity="0.85" /><Rectangle Width="190" Height="5" Canvas.Left="84" Canvas.Top="67" RadiusX="2.5" RadiusY="2.5" Fill="#FF71767B" /><Rectangle Width="150" Height="5" Canvas.Left="84" Canvas.Top="76" RadiusX="2.5" RadiusY="2.5" Fill="#FF71767B" /><Rectangle Width="256" Height="1" Canvas.Left="44" Canvas.Top="88" Fill="#FF2F3336" /><Ellipse Width="22" Height="22" Canvas.Left="54" Canvas.Top="93" Fill="#FF8A5A44" /><Rectangle Width="80" Height="6" Canvas.Left="84" Canvas.Top="95" RadiusX="3" RadiusY="3" Fill="#FFE7E9EA" Opacity="0.85" /><Rectangle Width="200" Height="5" Canvas.Left="84" Canvas.Top="106" RadiusX="2.5" RadiusY="2.5" Fill="#FF71767B" /><Rectangle Width="120" Height="5" Canvas.Left="84" Canvas.Top="115" RadiusX="2.5" RadiusY="2.5" Fill="#FF71767B" /><Rectangle Width="256" Height="1" Canvas.Left="44" Canvas.Top="127" Fill="#FF2F3336" /><Ellipse Width="22" Height="22" Canvas.Left="54" Canvas.Top="132" Fill="#FF4D7A55" /><Rectangle Width="110" Height="6" Canvas.Left="84" Canvas.Top="134" RadiusX="3" RadiusY="3" Fill="#FFE7E9EA" Opacity="0.85" /><Rectangle Width="170" Height="5" Canvas.Left="84" Canvas.Top="145" RadiusX="2.5" RadiusY="2.5" Fill="#FF71767B" /><Rectangle Width="140" Height="5" Canvas.Left="84" Canvas.Top="154" RadiusX="2.5" RadiusY="2.5" Fill="#FF71767B" /><Rectangle Width="256" Height="1" Canvas.Left="44" Canvas.Top="166" Fill="#FF2F3336" /></Canvas></Canvas></Grid></Border>
+                                                <StackPanel Orientation="Horizontal" Canvas.Left="398" Canvas.Top="256"><Border Width="22" Height="22" CornerRadius="11" Background="#FF173338" BorderBrush="#FF5CF0E0" BorderThickness="1"><TextBlock Text="2" Foreground="#FF5CF0E0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="X opens, where you left it" Foreground="#FFD5DCE6" FontSize="14" VerticalAlignment="Center" Margin="9,0,0,0" /></StackPanel>
+                                            </Canvas>
+                                        </Canvas>
+                                        <Canvas x:Name="GuideActionsDemo" Visibility="Collapsed">
+                                            <Border x:Name="GuideLyricsDemo" Width="40" Height="40" CornerRadius="13" Canvas.Left="262" Canvas.Top="102"
+                                                    Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1">
+                                                <TextBlock Text="&#xE8D6;" FontFamily="Segoe MDL2 Assets" FontSize="17" Foreground="#EFF4FF"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border x:Name="GuideFullscreenDemo" Width="40" Height="40" CornerRadius="13" Canvas.Left="262" Canvas.Top="150"
+                                                    Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1">
+                                                <TextBlock Text="&#xE740;" FontFamily="Segoe MDL2 Assets" FontSize="18" Foreground="#EFF4FF"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border x:Name="GuideSettingsDemo" Width="40" Height="40" CornerRadius="13" Canvas.Left="262" Canvas.Top="198"
+                                                    Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1">
+                                                <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="19" Foreground="#EFF4FF"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                            <StackPanel Orientation="Horizontal" Canvas.Left="40" Canvas.Top="256"><Border Width="22" Height="22" CornerRadius="11" Background="#FF173338" BorderBrush="#FF5CF0E0" BorderThickness="1"><TextBlock Text="1" Foreground="#FF5CF0E0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="Hold Ctrl+Space, point at the gear" Foreground="#FFD5DCE6" FontSize="14" VerticalAlignment="Center" Margin="9,0,0,0" /></StackPanel>
+                                            <Canvas x:Name="GuideActionsResult">
+                                                <Canvas Canvas.Left="306" Canvas.Top="92"><TextBlock Text="Release" Width="76" TextAlignment="Center" Foreground="#FF7FE9DC" FontSize="13" FontWeight="SemiBold" /><Path Canvas.Top="22" Stroke="#FF5CF0E0" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 4,10 L 70,10 M 60,2 L 71,10 L 60,18" /></Canvas>
+                                                <Border x:Name="GuideSettingsWindow" Width="302" Height="198" Canvas.Left="392" Canvas.Top="22" CornerRadius="12" Background="#FF0F141B" BorderBrush="#FF4A5566" BorderThickness="1"><Border.Effect><DropShadowEffect BlurRadius="26" ShadowDepth="6" Opacity="0.55" /></Border.Effect><Grid><Grid.Clip><RectangleGeometry Rect="0,0,300,196" RadiusX="11" RadiusY="11" /></Grid.Clip><Canvas><Rectangle Width="300" Height="24" Fill="#FF151B24" /><Ellipse Width="10" Height="10" Canvas.Left="10" Canvas.Top="7" Stroke="#FF35DCC9" StrokeThickness="1.6" /><TextBlock Text="One App" Canvas.Left="27" Canvas.Top="5" Foreground="#FFC9D2DE" FontSize="10" /><Canvas Canvas.Top="24"><Rectangle Width="300" Height="172"><Rectangle.Fill><ImageBrush ImageSource="Assets/SettingsBackdrop.jpg" Stretch="UniformToFill" /></Rectangle.Fill></Rectangle><TextBlock Text="Settings" Canvas.Left="14" Canvas.Top="6" Foreground="#FFF5F7FB" FontSize="16" FontWeight="SemiBold" /><Border Width="272" Height="134" Canvas.Left="14" Canvas.Top="32" CornerRadius="10" Background="#B51C222B" BorderBrush="#62596770" BorderThickness="1" /><TextBlock Text="Services" Canvas.Left="26" Canvas.Top="39" Foreground="#FFF5F7FB" FontSize="11" FontWeight="SemiBold" /><Grid Width="20" Height="18" Canvas.Left="24" Canvas.Top="58"><Image Source="Assets/ServiceLogos/YouTube.png" Width="18" Height="14" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid><TextBlock Text="YouTube" Canvas.Left="52" Canvas.Top="60" Foreground="#FFE7EDF5" FontSize="11" /><Border Width="58" Height="18" Canvas.Left="218" Canvas.Top="58" CornerRadius="4" BorderBrush="#FF4A5566" BorderThickness="1" Background="#FF1A2029" /><Border Width="28" Height="14" Canvas.Left="220" Canvas.Top="60" CornerRadius="3" Background="#FF35DCC9"><TextBlock Text="ON" FontSize="7" Foreground="#FF0E2A2A" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="OFF" Canvas.Left="254" Canvas.Top="62" FontSize="7" Foreground="#FF8D99AA" /><Rectangle Width="264" Height="1" Canvas.Left="18" Canvas.Top="80" Fill="#33596770" /><Grid Width="20" Height="18" Canvas.Left="24" Canvas.Top="84"><Image Source="Assets/ServiceLogos/X.png" Width="13" Height="13" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid><TextBlock Text="X" Canvas.Left="52" Canvas.Top="86" Foreground="#FFE7EDF5" FontSize="11" /><Border Width="58" Height="18" Canvas.Left="218" Canvas.Top="84" CornerRadius="4" BorderBrush="#FF4A5566" BorderThickness="1" Background="#FF1A2029" /><Border Width="28" Height="14" Canvas.Left="220" Canvas.Top="86" CornerRadius="3" Background="#FF35DCC9"><TextBlock Text="ON" FontSize="7" Foreground="#FF0E2A2A" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="OFF" Canvas.Left="254" Canvas.Top="88" FontSize="7" Foreground="#FF8D99AA" /><Rectangle Width="264" Height="1" Canvas.Left="18" Canvas.Top="106" Fill="#33596770" /><Grid Width="20" Height="18" Canvas.Left="24" Canvas.Top="110"><Image Source="Assets/ServiceLogos/WhatsApp.png" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid><TextBlock Text="WhatsApp" Canvas.Left="52" Canvas.Top="112" Foreground="#FFE7EDF5" FontSize="11" /><Border Width="58" Height="18" Canvas.Left="218" Canvas.Top="110" CornerRadius="4" BorderBrush="#FF4A5566" BorderThickness="1" Background="#FF1A2029" /><Border Width="28" Height="14" Canvas.Left="220" Canvas.Top="112" CornerRadius="3" Background="#FF35DCC9"><TextBlock Text="ON" FontSize="7" Foreground="#FF0E2A2A" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="OFF" Canvas.Left="254" Canvas.Top="114" FontSize="7" Foreground="#FF8D99AA" /><Rectangle Width="264" Height="1" Canvas.Left="18" Canvas.Top="132" Fill="#33596770" /><Grid Width="20" Height="18" Canvas.Left="24" Canvas.Top="136"><Image Source="Assets/ServiceLogos/Reddit.png" Width="16" Height="16" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid><TextBlock Text="Reddit" Canvas.Left="52" Canvas.Top="138" Foreground="#FFE7EDF5" FontSize="11" /><Border Width="58" Height="18" Canvas.Left="218" Canvas.Top="136" CornerRadius="4" BorderBrush="#FF4A5566" BorderThickness="1" Background="#FF1A2029" /><Border Width="28" Height="14" Canvas.Left="220" Canvas.Top="138" CornerRadius="3" Background="#FF35DCC9"><TextBlock Text="ON" FontSize="7" Foreground="#FF0E2A2A" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="OFF" Canvas.Left="254" Canvas.Top="140" FontSize="7" Foreground="#FF8D99AA" /></Canvas></Canvas></Grid></Border>
+                                                <StackPanel Orientation="Horizontal" Canvas.Left="398" Canvas.Top="256"><Border Width="22" Height="22" CornerRadius="11" Background="#FF173338" BorderBrush="#FF5CF0E0" BorderThickness="1"><TextBlock Text="2" Foreground="#FF5CF0E0" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border><TextBlock Text="Settings opens in the same window" Foreground="#FFD5DCE6" FontSize="14" VerticalAlignment="Center" Margin="9,0,0,0" /></StackPanel>
+                                            </Canvas>
+                                        </Canvas>
+                                        <Grid x:Name="GuideShortcutsDemo" Width="600" Canvas.Left="100" Canvas.Top="24"
+                                              Visibility="Collapsed">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,26">
+                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="Ctrl" FontSize="14" /><TextBlock Text="+" Foreground="#7F8B9C" FontSize="14" VerticalAlignment="Center" Margin="7,0" /><ContentControl Style="{StaticResource GuideKey}" Content="Space" FontSize="14" /></StackPanel>
+                                        <TextBlock Text="Hold to open the wheel" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,26">
+                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="1" FontSize="14" /><TextBlock Text="to" Foreground="#7F8B9C" FontSize="13" VerticalAlignment="Center" Margin="8,0" /><ContentControl Style="{StaticResource GuideKey}" Content="8" FontSize="14" /></StackPanel>
+                                        <TextBlock Text="Choose a service on the start screen" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,26">
+                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="Esc" FontSize="14" /></StackPanel>
+                                        <TextBlock Text="Leave full screen or close this guide" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,0,26">
+                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="Ctrl" FontSize="14" /><TextBlock Text="+" Foreground="#7F8B9C" FontSize="14" VerticalAlignment="Center" Margin="7,0" /><ContentControl Style="{StaticResource GuideKey}" Content="R" FontSize="14" /><TextBlock Text="or" Foreground="#7F8B9C" FontSize="13" VerticalAlignment="Center" Margin="8,0" /><ContentControl Style="{StaticResource GuideKey}" Content="F5" FontSize="14" /></StackPanel>
+                                        <TextBlock Text="Refresh the page" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,0,26">
+                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="F11" FontSize="14" /></StackPanel>
+                                        <TextBlock Text="Full screen on or off" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                        </Grid>
+                                        <Path x:Name="QuickGuidePointer" Width="18" Height="25"
+                                              Canvas.Left="360" Canvas.Top="150"
+                                              Fill="#FFFFFF" Stroke="#1B2028" StrokeThickness="1.5"
+                                              Data="M 1,1 L 1,19 L 6,14 L 10,23 L 14,21 L 10,12 L 17,12 Z">
+                                            <Path.Effect>
+                                                <DropShadowEffect BlurRadius="6" ShadowDepth="2" Opacity="0.6" />
+                                            </Path.Effect>
+                                        </Path>
+                                    </Canvas>
+                                </Viewbox>
+                            </Border>
+                            <StackPanel Margin="32,24,32,26">
+                                <TextBlock x:Name="QuickGuideProgress" Text="STEP 1 OF 4" Foreground="#5CF0E0"
+                                           FontSize="12" FontWeight="SemiBold" />
+                                <TextBlock x:Name="QuickGuideStepTitle" Text="Switch services"
+                                           Foreground="#F5F7FB" FontSize="28" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" Margin="0,8,0,8" />
+                                <TextBlock x:Name="QuickGuideStepDescription"
+                                           Text="Hold Ctrl+Space to open the wheel."
+                                           Foreground="#B9C1CD" FontSize="16" TextWrapping="Wrap" LineHeight="24" />
+                                <Grid Margin="0,24,0,0">
+                                    <StackPanel x:Name="QuickGuideDots" Orientation="Horizontal"
+                                                VerticalAlignment="Center" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button x:Name="QuickGuidePreviousButton" Content="Back"
+                                                Style="{StaticResource GuideGhostButton}" Margin="0,0,10,0"
+                                                Click="QuickGuidePrevious_Click" IsEnabled="False" />
+                                        <Button x:Name="QuickGuideNextButton" Content="Next"
+                                                Style="{StaticResource GuidePrimaryButton}"
+                                                Click="QuickGuideNext_Click" MinWidth="112" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        <Popup x:Name="SwitcherPopup"
+               PlacementTarget="{Binding ElementName=RootGrid}"
+               Placement="Relative"
+               AllowsTransparency="True"
+               StaysOpen="True"
+               Focusable="False">
+            <Border x:Name="WheelRoot"
+                    Width="528" Height="488"
+                    Background="Transparent"
+                    RenderTransformOrigin="0.5,0.5"
+                    MouseMove="WheelSurface_MouseMove"
+                    MouseLeftButtonUp="WheelSurface_MouseLeftButtonUp">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="WheelScale" ScaleX="1" ScaleY="1" />
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect Color="#FF000000"
+                                      BlurRadius="42"
+                                      ShadowDepth="12"
+                                      Opacity="0.82" />
+                </Border.Effect>
+
+                <Grid>
+                <Viewbox x:Name="WheelViewbox"
+                         Width="440" Height="440"
+                         HorizontalAlignment="Left" Margin="24,0,0,0"
+                         Stretch="Uniform">
+                <Canvas x:Name="WheelCanvas" Width="500" Height="500">
+                    <Grid Width="492" Height="492"
+                          Canvas.Left="4" Canvas.Top="4"
+                          ClipToBounds="True"
+                          IsHitTestVisible="False">
+                        <Grid.Clip>
+                            <EllipseGeometry Center="246,246"
+                                             RadiusX="246" RadiusY="246" />
+                        </Grid.Clip>
+                        <Image x:Name="WheelGlassSnapshot"
+                               Margin="-28"
+                               Opacity="0"
+                               Stretch="UniformToFill"
+                               RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.Effect>
+                                <BlurEffect Radius="22"
+                                            KernelType="Gaussian"
+                                            RenderingBias="Quality" />
+                            </Image.Effect>
+                        </Image>
+                        <Border Background="#32070D17" />
+                    </Grid>
+
+                    <Ellipse Width="492" Height="492"
+                             Canvas.Left="4" Canvas.Top="4"
+                             StrokeThickness="1">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush Center="0.5,0.42" GradientOrigin="0.5,0.42" RadiusX="0.6" RadiusY="0.6">
+                                <GradientStop Color="#59101A2C" Offset="0" />
+                                <GradientStop Color="#8C0A1120" Offset="0.78" />
+                                <GradientStop Color="#D905080F" Offset="1" />
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.Stroke>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#47FFFFFF" Offset="0" />
+                                <GradientStop Color="#14FFFFFF" Offset="0.5" />
+                                <GradientStop Color="#29FFFFFF" Offset="1" />
+                            </LinearGradientBrush>
+                        </Ellipse.Stroke>
+                    </Ellipse>
+                    <Ellipse Width="486" Height="486" Canvas.Left="7" Canvas.Top="7" Stroke="#59000000" StrokeThickness="2" IsHitTestVisible="False" />
+                    <Ellipse Width="444" Height="444" Canvas.Left="28" Canvas.Top="28" Stroke="#0CFFFFFF" StrokeThickness="1" IsHitTestVisible="False" />
+                    <Ellipse x:Name="WheelOrbit" Width="310" Height="310" Canvas.Left="95" Canvas.Top="95" Stroke="#29FFFFFF" StrokeThickness="1.5" IsHitTestVisible="False" />
+                    <Canvas x:Name="WheelOrbitMarks" IsHitTestVisible="False" />
+                    <Path x:Name="YouTubeSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="SpotifySegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="RedditSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="XSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="WhatsAppSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="GitHubSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="InstagramSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="HackerTubeSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Path x:Name="LinkedInSegment" StrokeThickness="5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Line x:Name="WheelBeam" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Opacity="0" IsHitTestVisible="False" />
+                    <Ellipse x:Name="WheelBeamDot" Width="6" Height="6" Fill="#FF42D9F3" Opacity="0" IsHitTestVisible="False" />
+                    <Grid x:Name="RedditIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="RedditIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/Reddit.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="RedditActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="GitHubIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="GitHubIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21" Background="#FF181717"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/GitHub.png" Width="38" Height="38" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="GitHubActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="YouTubeIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="YouTubeIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/YouTube.png" Width="56" Height="40" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="YouTubeActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="SpotifyIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="SpotifyIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/Spotify.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="SpotifyActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="XIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="XIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21" Background="#FF080A0D"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/X.png" Width="29" Height="29" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="XActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="WhatsAppIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="WhatsAppIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Grid Width="52" Height="52"><Ellipse Fill="#FF25D366" /><Image Source="Assets/ServiceLogos/WhatsAppWhite.png" Width="42" Height="42" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" /></Grid>
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="WhatsAppActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="InstagramIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="InstagramIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/Instagram.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="InstagramActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="HackerTubeIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="HackerTubeIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/HackerTube.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="HackerTubeActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Grid x:Name="LinkedInIcon"
+                          Width="80" Height="80"
+                          RenderTransformOrigin="0.5,0.5"
+                          IsHitTestVisible="False">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="LinkedInIconScale" />
+                        </Grid.RenderTransform>
+                        <Border Width="76" Height="76" CornerRadius="21"
+                                BorderBrush="#29FFFFFF" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#1FFFFFFF" Offset="0" />
+                                    <GradientStop Color="#0DFFFFFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="38" VerticalAlignment="Top" CornerRadius="20,20,0,0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#1AFFFFFF" Offset="0" />
+                                            <GradientStop Color="#00FFFFFF" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                                <Image Source="Assets/ServiceLogos/LinkedIn.png" Width="52" Height="52" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+                        <Ellipse x:Name="LinkedInActiveDot" Width="6" Height="6" Visibility="Collapsed" />
+                    </Grid>
+                    <Border x:Name="CenterRing"
+                            Width="136" Height="136"
+                            Canvas.Left="182" Canvas.Top="182"
+                            CornerRadius="68"
+                            BorderBrush="#2EFFFFFF"
+                            BorderThickness="1.5">
+                        <Border.Background>
+                            <RadialGradientBrush Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.7" RadiusY="0.7">
+                                <GradientStop Color="#F21A2740" Offset="0" />
+                                <GradientStop Color="#F20A1220" Offset="1" />
+                            </RadialGradientBrush>
+                        </Border.Background>
+                        <Grid>
+                            <Ellipse Margin="5" Stroke="#0FFFFFFF" StrokeThickness="1" />
+                            <Ellipse x:Name="WheelHubMark" Width="26" Height="26" StrokeThickness="2.2" Opacity="0.85">
+                                <Ellipse.Stroke>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#1CEBD7" Offset="0" />
+                                        <GradientStop Color="#42D9F3" Offset="1" />
+                                    </LinearGradientBrush>
+                                </Ellipse.Stroke>
+                            </Ellipse>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock x:Name="WheelSelectionText"
+                                           Text=""
+                                           Foreground="#FFF4F7FB"
+                                           FontFamily="Segoe UI"
+                                           FontSize="26"
+                                           FontWeight="SemiBold"
+                                           MaxWidth="124"
+                                           TextWrapping="Wrap"
+                                           HorizontalAlignment="Center"
+                                           TextAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Canvas>
+                </Viewbox>
+                <Border x:Name="LyricsControl" Width="46" Height="46" CornerRadius="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,114"
+                        Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1"
+                        IsHitTestVisible="False" ToolTip="Lyrics"
+                        AutomationProperties.Name="Lyrics">
+                    <TextBlock Text="&#xE8D6;"
+                               FontFamily="Segoe MDL2 Assets" FontSize="21"
+                               Foreground="#EFF4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Border x:Name="FullscreenControl" Width="46" Height="46" CornerRadius="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,60"
+                        Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1"
+                        IsHitTestVisible="False" ToolTip="Full screen"
+                        AutomationProperties.Name="Full screen">
+                    <TextBlock x:Name="FullscreenIcon" Text="&#xE740;"
+                               FontFamily="Segoe MDL2 Assets" FontSize="22"
+                               Foreground="#EFF4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Border x:Name="SettingsGear" Width="46" Height="46" CornerRadius="13"
+                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
+                        Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1"
+                        IsHitTestVisible="False" ToolTip="Settings"
+                        AutomationProperties.Name="Settings">
+                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="23"
+                               Foreground="#EFF4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                </Grid>
+            </Border>
+        </Popup>
+    </Grid>
+</Window>
+

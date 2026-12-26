@@ -1,0 +1,45 @@
+One App third-party components
+
+.NET and Windows Desktop Runtime
+Copyright (c) .NET Foundation and Contributors.
+Distributed under the MIT license and component-specific notices.
+See the bundled Licenses folder for the restored components' original texts.
+https://github.com/dotnet/runtime
+https://github.com/dotnet/wpf
+https://github.com/dotnet/winforms
+
+Microsoft WebView2 SDK and Evergreen Runtime
+Copyright Microsoft Corporation. All rights reserved.
+See the Microsoft.Web.WebView2 subfolder in Licenses for the SDK terms. The signed Evergreen bootstrapper is
+redistributed as provided by Microsoft. The runtime is licensed by Microsoft.
+https://developer.microsoft.com/en-us/microsoft-edge/webview2/
+https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution
+
+Inno Setup
+Copyright (C) 1997-2026 Jordan Russell. All rights reserved.
+Portions Copyright (C) 2000-2026 Martijn Laan. All rights reserved.
+Setup and uninstall are built with Inno Setup. Their original notices are retained.
+https://jrsoftware.org/
+
+The Settings and wheel service marks use assets supplied by the respective companies:
+YouTube icon: https://brand.youtube/youtube-icon
+Spotify icon: https://open.spotify.com/ (512-pixel web app icon)
+https://open.spotifycdn.com/cdn/images/icons/Spotify_MWP_512.50dd387d.png
+The green circle is cut from its dark square and scaled to 288 pixels.
+X logo: https://about.x.com/en/who-we-are/brand-toolkit
+Reddit logo: https://redditinc.com/brand
+WhatsApp glyph: https://www.meta.com/brand/resources/whatsapp/whatsapp-brand/
+Instagram icon: https://www.instagram.com/ (180-pixel Apple touch icon)
+https://static.cdninstagram.com/rsrc.php/yw/r/icwX0xAk0pz.webp
+Converted from WebP to PNG without resizing.
+GitHub Invertocat: https://brand.github.com/foundations/logo
+HackerTube icon: the site icon of https://hackertube.org/ (an SVG favicon),
+redrawn as a 256-pixel PNG with the same shape and colors.
+LinkedIn icon: the site icon of https://www.linkedin.com/login (an SVG favicon),
+https://static.licdn.com/aero-v1/sc/h/akt4ae504epesldzj74dzred8
+redrawn as a 256-pixel PNG with the same shape and colors, without its margin.
+The YouTube, X, Reddit and WhatsApp marks are scaled down to 288 pixels on their
+long side, with their colors and proportions unchanged.
+These company marks remain subject to their owners' brand and trademark rules.
+Service names and marks belong to their respective owners. One App is an
+independent application and is not endorsed by YouTube, Spotify, X, Reddit, WhatsApp, GitHub, Instagram, HackerTube, or LinkedIn.

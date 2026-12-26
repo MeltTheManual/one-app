@@ -1,0 +1,34 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>Assets\OneApp.ico</ApplicationIcon>
+    <AssemblyName>One App</AssemblyName>
+    <RootNamespace>OneApp</RootNamespace>
+    <Product>One App</Product>
+    <Title>One App</Title>
+    <Description>YouTube, Spotify, X, Reddit, WhatsApp, GitHub, Instagram, HackerTube and LinkedIn in one persistent Windows app.</Description>
+    <Version>0.3.43</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- One App's interface is English; .NET's translated messages for 13 other languages
+         added 221 files (15.5 MB) that it never shows. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\OneApp.ico" />
+    <Resource Include="Assets\SettingsBackdrop.jpg" />
+    <Resource Include="Assets\ServiceLogos\*.png" />
+    <Content Include="Assets\OneApp.ico" CopyToPublishDirectory="Always" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4191.47" />
+  </ItemGroup>
+
+</Project>

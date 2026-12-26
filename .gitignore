@@ -1,0 +1,27 @@
+# Universal
+*.log
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+.DS_Store
+Thumbs.db
+
+# .NET / Visual Studio
+bin/
+obj/
+out/
+artifacts/
+releases/
+*.user
+*.suo
+.vs/
+TestResults/
+
+# One App local runtime data (login sessions, cookies, per-service profiles)
+appdata/
+userdata/
+OneAppData/
+OneAppProfile/
+.review/
