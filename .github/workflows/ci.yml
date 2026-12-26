@@ -1,0 +1,42 @@
+name: CI
+
+# Do not change this to pull_request_target: that would run code from forks with more access.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 8.0.x
+      - name: Build the app and tests
+        run: |
+          dotnet build tests/OneApp.RecoveryTests -warnaserror
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build tests/OneApp.LaunchTests -warnaserror
+      - name: Check code format
+        run: dotnet format src/OneApp/OneApp.csproj --verify-no-changes --no-restore
+      - name: App checks
+        run: dotnet run --no-build --project tests/OneApp.RecoveryTests
+      - name: Launch checks
+        run: dotnet run --no-build --project tests/OneApp.LaunchTests
+      - name: Installer guard
+        shell: powershell
+        run: ./tests/Install-OneApp.Tests.ps1
