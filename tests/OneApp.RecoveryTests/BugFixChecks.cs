@@ -496,6 +496,15 @@ internal static partial class Program
         }
         finally { domains[0] = domain; }
 
+        // A page that crashes during a try must leave Try again usable at once.
+        Get<Dictionary<ServiceId, long>>(fixture.Window, "runningReloads")[ServiceId.GitHub] = Environment.TickCount64;
+        _ = view.CoreWebView2.CallDevToolsProtocolMethodAsync("Page.crash", "{}");
+        await WaitUntil(() => failures.ContainsKey(ServiceId.GitHub));
+        var afterCrash = Stopwatch.StartNew();
+        Invoke(fixture.Window, "RetryServiceButton_Click", fixture.Window, new RoutedEventArgs());
+        await WaitUntil(() => !failures.ContainsKey(ServiceId.GitHub));
+        Assert(afterCrash.Elapsed < TimeSpan.FromSeconds(8), "Try again after a crash must load the page at once.");
+
         // The engine reports a frozen page only after user input, so this starts from its report.
         await WaitUntil(() => !view.CoreWebView2.IsMuted);
         await view.CoreWebView2.ExecuteScriptAsync("setTimeout(() => { const end = Date.now() + 1500; while (Date.now() < end); }, 0);");

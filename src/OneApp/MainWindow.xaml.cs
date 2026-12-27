@@ -768,6 +768,8 @@ public partial class MainWindow : Window
                     break;
                 case CoreWebView2ProcessFailedKind.RenderProcessExited:
                     unresponsiveServices.Remove(service);
+                    // A crash during a load ends that try without a NavigationCompleted event.
+                    runningReloads.Remove(service);
                     serviceFailures[service] =
                         "This service stopped responding. Try loading it again; your other services stay open.";
                     StopFailedMusic(service, view);
