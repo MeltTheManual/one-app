@@ -12,13 +12,18 @@ public partial class MainWindow
     private const string FullscreenGlyph = "\uE740";
     private const string RestoreWindowGlyph = "\uE73F";
     private const string StartupKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string StartupApprovalKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
     private const string StartupValueName = "OneApp";
+    private const string StartupTurnedOffText =
+        "Windows turned off startup for One App. To use it, turn One App on in Task Manager > Startup apps.";
     private AppPreferences preferences = new();
     private bool isSettingsOpen;
     private bool isSettingsHovered;
     private bool isFullscreenHovered;
     private string preferencesNotice = string.Empty;
     private bool startupWasEnabled;
+    // The settings file could not be read, so it is kept until the user saves a choice.
+    private bool isSettingsFileKept;
     private bool isSavingSettings;
     private bool isLoadingSettings;
     private bool pendingSettingsSave;
@@ -43,19 +48,39 @@ public partial class MainWindow
         preferences = preferencesPath is null
             ? AppPreferences.Load(out var recovered)
             : AppPreferences.LoadFrom(preferencesPath, out recovered);
+        isSettingsFileKept = recovered;
         if (recovered)
             preferencesNotice = "Saved settings could not be fully read. Defaults are in use; save to keep them.";
         if (preferences.Window is not { IsValid: true } placement)
             return;
 
         // Keep the title bar reachable even after a monitor or display scale changes.
-        var area = SystemParameters.WorkArea;
+        var area = ChooseWorkArea(new Rect(placement.Left, placement.Top, placement.Width, placement.Height), ScreenWorkAreas());
         Width = Math.Max(MinWidth, Math.Min(placement.Width, area.Width));
         Height = Math.Max(MinHeight, Math.Min(placement.Height, area.Height));
         Left = Math.Clamp(placement.Left, area.Left, Math.Max(area.Left, area.Right - Width));
         Top = Math.Clamp(placement.Top, area.Top, Math.Max(area.Top, area.Bottom - Height));
         WindowStartupLocation = WindowStartupLocation.Manual;
         if (placement.Maximized) WindowState = WindowState.Maximized;
+    }
+
+    // The primary screen comes first. Windows gives screen pixels; WPF counts in units of the system scale.
+    private static List<Rect> ScreenWorkAreas()
+    {
+        var areas = new List<Rect> { SystemParameters.WorkArea };
+        if (System.Windows.Forms.Screen.PrimaryScreen is not { Bounds.Width: > 0 } primary) return areas;
+        var scale = SystemParameters.PrimaryScreenWidth / primary.Bounds.Width;
+        areas.AddRange(System.Windows.Forms.Screen.AllScreens.Where(screen => !screen.Primary).Select(screen => new Rect(
+            screen.WorkingArea.Left * scale, screen.WorkingArea.Top * scale,
+            screen.WorkingArea.Width * scale, screen.WorkingArea.Height * scale)));
+        return areas;
+    }
+
+    /// <summary>The screen that shows most of the window, or the first one when none does.</summary>
+    internal static Rect ChooseWorkArea(Rect window, IReadOnlyList<Rect> areas)
+    {
+        double Shown(Rect area) => Rect.Intersect(window, area) is { IsEmpty: false } shown ? shown.Width * shown.Height : 0;
+        return areas.OrderByDescending(Shown).First();
     }
 
     private WindowPlacement? CurrentWindowPlacement()
@@ -78,7 +103,7 @@ public partial class MainWindow
     {
         if (isHiddenToTray || !IsLoaded) return;
         preferences.Window = CurrentWindowPlacement();
-        try { SavePreferences(preferences); }
+        try { SavePreferences(preferences, automatic: true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             preferencesNotice = "Window position could not be saved. Check access to your local app-data folder.";
@@ -152,8 +177,8 @@ public partial class MainWindow
         StartupSetting.IsEnabled = true;
         try
         {
-            using var key = Registry.CurrentUser.OpenSubKey(StartupKey);
-            startupWasEnabled = key?.GetValue(StartupValueName) is string value && !string.IsNullOrWhiteSpace(value);
+            startupWasEnabled = ReadStartupState(out var isTurnedOffByWindows);
+            if (isTurnedOffByWindows) SettingsStatus.Text = StartupTurnedOffText;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
@@ -164,7 +189,7 @@ public partial class MainWindow
         SyncSettingsControls();
         BuildStartOrderEditor();
         BuildWheelLayoutEditor();
-        SettingsHomeTarget.Text = activeService is { } openService ? $"  \u00b7  {ServiceDisplayName(openService)}" : string.Empty;
+        UpdateSettingsHomeTarget();
         SettingsVersionText.Text = $"One App {AppVersionText}";
         foreach (var (service, view) in views)
         {
@@ -177,10 +202,34 @@ public partial class MainWindow
                 return;
             }
         }
+        HidePopupMedia();
         UpdatePopupPresentation(show: false);
         ServiceFailureOverlay.Visibility = Visibility.Collapsed;
         SettingsPanel.Visibility = Visibility.Visible;
         SettingsPanel.Focus();
+    }
+
+    private void UpdateSettingsHomeTarget() =>
+        SettingsHomeTarget.Text = activeService is { } service ? $"  \u00b7  {ServiceDisplayName(service)}" : string.Empty;
+
+    private static bool ReadStartupState(out bool isTurnedOffByWindows)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(StartupKey);
+        using var approvals = Registry.CurrentUser.OpenSubKey(StartupApprovalKey);
+        return IsStartupEnabled(key?.GetValue(StartupValueName) as string, approvals?.GetValue(StartupValueName) as byte[],
+            Environment.ProcessPath, out isTurnedOffByWindows);
+    }
+
+    /// <summary>
+    /// On only when Windows really starts this copy. Task Manager keeps its own off switch in
+    /// StartupApproved: an odd first byte means off.
+    /// </summary>
+    internal static bool IsStartupEnabled(string? command, byte[]? approval, string? processPath, out bool isTurnedOffByWindows)
+    {
+        var startsThisCopy = !string.IsNullOrWhiteSpace(command)
+            && string.Equals(command.Trim().Trim('"'), processPath, StringComparison.OrdinalIgnoreCase);
+        isTurnedOffByWindows = startsThisCopy && approval is { Length: > 0 } && (approval[0] & 1) == 1;
+        return startsThisCopy && !isTurnedOffByWindows;
     }
 
     private static string AppVersionText =>
@@ -279,7 +328,10 @@ public partial class MainWindow
         }
     }
 
-    private async Task<bool> SaveCurrentSettingsAsync(System.Windows.Controls.CheckBox? changedOption)
+    private Task<bool> SaveCurrentSettingsAsync(System.Windows.Controls.CheckBox? changedOption) =>
+        Task.FromResult(SaveCurrentSettings(changedOption));
+
+    private bool SaveCurrentSettings(System.Windows.Controls.CheckBox? changedOption)
     {
         var enabled = new List<ServiceId>();
         if (YouTubeSetting.IsChecked == true) enabled.Add(ServiceId.YouTube);
@@ -368,23 +420,58 @@ public partial class MainWindow
             StopMusicContinuation();
             if (views.TryGetValue(ServiceId.Spotify, out var musicView)
                 && TrySetViewMuted(musicView, true))
-                await PauseMediaAsync(musicView);
+                // Muted already. Waiting here would lock Settings while Spotify's page does not answer.
+                _ = PauseMediaAsync(musicView);
         }
         startupWasEnabled = StartupSetting.IsChecked == true;
         preferencesNotice = string.Empty;
         SettingsStatus.Text = string.Empty;
+        if (startupChanged && startupWasEnabled) ShowIfWindowsBlocksStartup();
         hoveredService = null;
         BuildWheelGeometry();
         BuildStartOrderEditor();
         BuildWheelLayoutEditor();
         UpdateServicesCount();
         if (activeService is not { } current || !enabled.Contains(current))
-            await SetActiveServiceAsync(enabled[0]);
+            // The switch itself is immediate; waiting for its page would lock Settings while that page is frozen.
+            _ = SetActiveServiceAsync(enabled[0]);
+        UpdateSettingsHomeTarget();
         return true;
     }
 
-    private void SavePreferences(AppPreferences value)
+    private void ShowIfWindowsBlocksStartup()
     {
+        try
+        {
+            if (ReadStartupState(out var isTurnedOffByWindows) || !isTurnedOffByWindows) return;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return;
+        }
+        startupWasEnabled = false;
+        isLoadingSettings = true;
+        try { StartupSetting.IsChecked = false; }
+        finally { isLoadingSettings = false; }
+        SettingsStatus.Text = StartupTurnedOffText;
+    }
+
+    private void ClearSettingsNotice()
+    {
+        preferencesNotice = string.Empty;
+        SettingsStatus.Text = string.Empty;
+    }
+
+    // An automatic save is the window place or the seen guide, not a choice of settings.
+    private void SavePreferences(AppPreferences value, bool automatic = false)
+    {
+        if (isSettingsFileKept)
+        {
+            // Another program held the file: the saved choices are still in it, so do not replace them.
+            if (automatic && value.IsFileUnavailable) return;
+            AppPreferences.BackUp(preferencesPath ?? AppPreferences.SettingsPath);
+            isSettingsFileKept = false;
+        }
         if (preferencesPath is null) value.Save();
         else value.SaveTo(preferencesPath);
     }

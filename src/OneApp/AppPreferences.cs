@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace OneApp;
 
@@ -31,6 +32,10 @@ public sealed class AppPreferences
     public ServiceId[] WheelOrder { get; set; } = DefaultWheelOrder.ToArray();
     public ServiceId[] StartOrder { get; set; } = DefaultStartOrder.ToArray();
 
+    /// <summary>The settings file exists but another program holds it; these are only defaults.</summary>
+    [JsonIgnore]
+    public bool IsFileUnavailable { get; private set; }
+
     // Keeps saved positions and adds any missing service in its default place order.
     internal static ServiceId[] NormalizeWheelOrder(IEnumerable<ServiceId>? order) =>
         NormalizeOrder(order, DefaultWheelOrder);
@@ -45,7 +50,7 @@ public sealed class AppPreferences
             .Distinct()
             .ToArray();
 
-    private static string SettingsPath => Path.Combine(
+    internal static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "OneApp", "settings.json");
 
@@ -58,7 +63,7 @@ public sealed class AppPreferences
         try
         {
             if (!File.Exists(path)) return CreateDefaults();
-            var result = JsonSerializer.Deserialize<AppPreferences>(File.ReadAllText(path));
+            var result = JsonSerializer.Deserialize<AppPreferences>(ReadSettingsFile(path));
             if (result is null) throw new JsonException();
             result.EnabledServices = (result.EnabledServices ?? Array.Empty<ServiceId>())
                 .Where(id => Enum.IsDefined(id)).Distinct().ToArray();
@@ -113,8 +118,27 @@ public sealed class AppPreferences
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
             recovered = true;
-            return CreateDefaults();
+            var defaults = CreateDefaults();
+            defaults.IsFileUnavailable = ex is not JsonException;
+            return defaults;
         }
+    }
+
+    // A backup or antivirus program can hold the file for a moment.
+    private static string ReadSettingsFile(string path)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try { return File.ReadAllText(path); }
+            catch (IOException) when (attempt < 5) { Thread.Sleep(100); }
+        }
+    }
+
+    /// <summary>Keeps the old file next to the new one before defaults replace it.</summary>
+    internal static void BackUp(string path)
+    {
+        if (File.Exists(path))
+            File.Copy(path, Path.Combine(Path.GetDirectoryName(path)!, "settings.backup.json"), overwrite: true);
     }
 
     private static AppPreferences CreateDefaults() => new()

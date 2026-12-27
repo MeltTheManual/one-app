@@ -52,7 +52,8 @@ internal static class LyricsScripts
     public static bool IsIndic(LyricsScript script) => script is LyricsScript.Devanagari or LyricsScript.Gurmukhi;
 
     /// <summary>True when the text has any Hindi or Gurmukhi letter.</summary>
-    public static bool HasIndic(string text) => text.Any(c => IsIndic(Of(c)));
+    // Bengali and other scripts share the full stops U+0964 and U+0965 with Hindi.
+    public static bool HasIndic(string text) => text.Any(c => c is not ('\u0964' or '\u0965') && IsIndic(Of(c)));
 
     // Very common Hindi, Urdu and Punjabi words in Roman letters that English and Spanish
     // lyrics do not use. Short words that those languages share ("se", "de", "na", "to") are left out.

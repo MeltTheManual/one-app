@@ -37,6 +37,7 @@ public partial class MainWindow
                 return;
             }
         }
+        HidePopupMedia();
         UpdatePopupPresentation(show: false);
 
         quickGuideStep = 0;
@@ -211,7 +212,7 @@ public partial class MainWindow
             preferences.HasSeenQuickGuide = true;
             try
             {
-                SavePreferences(preferences);
+                SavePreferences(preferences, automatic: true);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

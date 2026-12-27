@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/OneApp/SingleInstance.cs" Link="SingleInstance.cs" />
+    <Compile Include="../../src/OneApp/EngineWatch.cs" Link="EngineWatch.cs" />
   </ItemGroup>
 </Project>

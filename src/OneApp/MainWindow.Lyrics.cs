@@ -16,6 +16,10 @@ public partial class MainWindow
     private CancellationTokenSource? lyricsLookup;
     private string? lyricsTrackKey;
     private long lyricsRetryAt;
+    // The song length of the last lookup, and a different length that the next reading must confirm.
+    private double? lyricsLookupDuration;
+    private double? lyricsNewDuration;
+    private static readonly TimeSpan LyricsReadLimit = TimeSpan.FromSeconds(5);
     private bool isLyricsPolling;
     private bool isLyricsHovered;
     private bool lyricsHiddenWithTray;
@@ -64,6 +68,8 @@ public partial class MainWindow
         // By design, the window opens at its default place and size every time.
         var window = new LyricsWindow(null);
         window.CloseRequested += CloseLyricsWindow;
+        // Alt+F4 closes the window without its own X button.
+        window.Closed += (_, _) => { if (ReferenceEquals(window, lyricsWindow)) CloseLyricsWindow(); };
         lyricsWindow = window;
         lyricsTrackKey = null;
         lyricsRetryAt = 0;
@@ -117,7 +123,7 @@ public partial class MainWindow
 
     private async Task PollNowPlayingAsync()
     {
-        if (lyricsWindow is not { } window || isLyricsPolling) return;
+        if (lyricsWindow is not { } window) return;
         if (!isInitializationComplete || requiresViewRestart || isClosed
             || !views.TryGetValue(ServiceId.Spotify, out var view)
             || serviceFailures.ContainsKey(ServiceId.Spotify))
@@ -138,10 +144,11 @@ public partial class MainWindow
         }
 
         NowPlaying? song;
+        if (isLyricsPolling) return;
         isLyricsPolling = true;
         try
         {
-            song = NowPlaying.Parse(await view.CoreWebView2.ExecuteScriptAsync(NowPlaying.Script));
+            song = NowPlaying.Parse(await RunPageScriptAsync(view.CoreWebView2, NowPlaying.Script).WaitAsync(LyricsReadLimit));
         }
         catch (Exception)
         {
@@ -167,8 +174,28 @@ public partial class MainWindow
         }
 
         window.SetPlayback(song.Position, song.Duration, song.IsPlaying);
+        if (IsNewSongLength(song.Duration))
+        {
+            await FindLyricsAsync(window, song);
+            return;
+        }
         if (lyricsRetryAt != 0 && Environment.TickCount64 >= lyricsRetryAt && lyricsLookup is null)
             await FindLyricsAsync(window, song);
+    }
+
+    // Just after a song change, Spotify can still report the old song's length. The lookup needs
+    // the real one, so a length that stays different for two readings starts the lookup again.
+    private bool IsNewSongLength(double? duration)
+    {
+        static bool Differs(double? a, double? b) => a is null || b is null || Math.Abs(a.Value - b.Value) > 3;
+        if (duration is not (> 1 and < 3600) || !Differs(duration, lyricsLookupDuration))
+        {
+            lyricsNewDuration = null;
+            return false;
+        }
+        var confirmed = !Differs(duration, lyricsNewDuration);
+        lyricsNewDuration = confirmed ? null : duration;
+        return confirmed;
     }
 
     private void ShowLyricsMessage(LyricsWindow window, string title, string detail)
@@ -186,6 +213,8 @@ public partial class MainWindow
     {
         CancelLyricsLookup();
         lyricsRetryAt = 0;
+        lyricsLookupDuration = song.Duration;
+        lyricsNewDuration = null;
         var cancellation = new CancellationTokenSource();
         lyricsLookup = cancellation;
         window.ShowMessage("Finding lyrics…", "");

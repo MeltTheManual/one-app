@@ -74,7 +74,19 @@ public partial class MainWindow : Window
     private const string PauseMediaScript = """
         (() => {
             let allPaused = true;
-            document.querySelectorAll('video, audio').forEach((media) => {
+            const found = new Set();
+            const collect = (root) => {
+                root.querySelectorAll('video, audio').forEach((media) => found.add(media));
+                // Some sites, such as Reddit, keep their player inside a web component.
+                root.querySelectorAll('*').forEach((element) => {
+                    if (element.shadowRoot) collect(element.shadowRoot);
+                });
+            };
+            collect(document);
+            // Spotify's player is not part of the page's document; the lyrics script knows it.
+            const hook = window.__oneAppLyricsHook;
+            if (hook) hook.playing().forEach((media) => found.add(media));
+            found.forEach((media) => {
                 try {
                     if (!media.paused) {
                         media.pause();
@@ -110,6 +122,9 @@ public partial class MainWindow : Window
 
     // The pointer must move this far after the wheel opens before a release selects anything.
     private const double SwitcherPointerMoveThreshold = 3;
+
+    // A frozen engine never answers; after this time One App offers Try again instead of waiting.
+    internal static TimeSpan EngineStartLimit = TimeSpan.FromSeconds(60);
 
     // A hidden service gives its memory back to Windows after this delay, so a service the
     // user only passes on the wheel, or returns to at once, is not trimmed.
@@ -154,9 +169,27 @@ public partial class MainWindow : Window
     private int glassCaptureVersion;
     private int switcherAnimationVersion;
     private bool musicCanContinue;
+    private const int PlaybackRestoreRetries = 3;
+    private static readonly TimeSpan PlaybackRestoreRetryDelay = TimeSpan.FromSeconds(2);
+    private int playbackRestoreVersion;
+    // Services whose failure screen shows only because their page does not answer now.
+    private readonly HashSet<ServiceId> unresponsiveServices = new();
+    // The last try for each service whose page fails: its address, and if that try failed too.
+    private readonly Dictionary<ServiceId, (string Address, bool Failed)> failedReloads = new();
+    // When (Environment.TickCount64) a try started that has not ended yet.
+    private readonly Dictionary<ServiceId, long> runningReloads = new();
+    private const int RunningReloadLimitMilliseconds = 10_000;
+    // WebView2 raises key events without IsRepeat, so a held key is known by the time of its last event.
+    private const int KeyRepeatLimitMilliseconds = 1200;
+    private readonly Dictionary<Key, long> heldKeys = new();
+    // A click on the wheel used the shortcut; it opens again only after the keys are released.
+    private bool isSwitcherShortcutUsed;
     private int musicStopVersion;
 
     private readonly string? preferencesPath;
+
+    /// <summary>A real close begins; closing to the tray does not raise this.</summary>
+    internal event Action? QuitStarted;
 
     public MainWindow() : this(null) { }
 
@@ -181,10 +214,15 @@ public partial class MainWindow : Window
             ApplyDarkTitleBar();
         };
         Activated += (_, _) => FocusActiveView();
-        Deactivated += (_, _) => CloseSwitcher();
+        Deactivated += (_, _) =>
+        {
+            CloseSwitcher();
+            heldKeys.Clear();
+            isSwitcherShortcutUsed = false;
+        };
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         PreviewKeyUp += MainWindow_PreviewKeyUp;
-        PreviewMouseDown += MainWindow_PreviewMouseDown;
+        PreviewMouseUp += MainWindow_PreviewMouseUp;
         SwitcherPopup.Closed += (_, _) => FocusActiveView();
         Closing += MainWindow_Closing;
         Closed += (_, _) =>
@@ -278,13 +316,28 @@ public partial class MainWindow : Window
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CursorPoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out CursorPoint point);
+
     private void DisposeViews()
     {
         ClosePopupPanel(restoreService: false);
-        foreach (var view in views.Values)
+        // Also a view that is not in use yet: the warm engine's, or one that is still opening.
+        foreach (var view in views.Values
+            .Concat(ViewHost.Children.OfType<WebView2>())
+            .Concat(PopupViewHost.Children.OfType<WebView2>()).Distinct().ToList())
         {
-            view.Dispose();
+            DisposeView(view);
         }
+        PopupViewHost.Children.Clear();
 
         views.Clear();
         pendingViews.Clear();
@@ -292,8 +345,30 @@ public partial class MainWindow : Window
         viewGeneration++;
         webEnvironment = null;
         serviceFailures.Clear();
+        unresponsiveServices.Clear();
+        failedReloads.Clear();
+        runningReloads.Clear();
         ViewHost.Children.Clear();
         activeService = null;
+    }
+
+    private static void DisposeView(WebView2 view)
+    {
+        try
+        {
+            view.Dispose();
+        }
+        catch (Exception)
+        {
+            // The control can throw when its engine ended a moment ago; the view is gone either way.
+        }
+    }
+
+    internal void PrepareToQuit()
+    {
+        if (isClosed) return;
+        isQuitRequested = true;
+        QuitStarted?.Invoke();
     }
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -301,7 +376,7 @@ public partial class MainWindow : Window
         SaveWindowPlacement();
         if (isQuitRequested || !preferences.CloseToTray)
         {
-            isQuitRequested = true;
+            PrepareToQuit();
             return;
         }
 
@@ -340,6 +415,7 @@ public partial class MainWindow : Window
             }
         }
 
+        HidePopupMedia();
         ShowInTaskbar = false;
         Hide();
         UpdateMemoryLevels();
@@ -367,7 +443,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (isHiddenToTray)
+        var wasHidden = isHiddenToTray;
+        if (wasHidden)
         {
             isHiddenToTray = false;
             UpdateMemoryLevels();
@@ -382,29 +459,21 @@ public partial class MainWindow : Window
         }
 
         Activate();
+        if (!wasHidden)
+        {
+            // Nothing was paused, so a click on the tray icon must not stop what plays now.
+            FocusActiveView();
+            return;
+        }
+
         if (!isInitializationComplete || activeService is not { } service
             || !views.TryGetValue(service, out var activeView))
         {
             return;
         }
 
-        var stopVersion = musicStopVersion;
-        if (!TrySetViewMuted(activeView, true) || !await PauseMediaAsync(activeView))
-        {
-            if (service == ServiceId.Spotify) StopMusicContinuation();
-            return;
-        }
-        if (isInitializationComplete && !requiresViewRestart
-            && IsCurrentView(service, activeView)
-            && !isHiddenToTray && !isSettingsOpen && !isQuitRequested && !isClosed
-            && activeService == service && stopVersion == musicStopVersion)
-        {
-            if (TrySetViewMuted(activeView, false))
-            {
-                if (service == ServiceId.Spotify) musicCanContinue = true;
-                FocusActiveView();
-            }
-        }
+        UpdateActiveServicePresentation();
+        await RestoreServicePlaybackAsync(service, activeView, preserveMusic: false);
     }
 
     private void QuitApplication()
@@ -414,7 +483,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        isQuitRequested = true;
+        PrepareToQuit();
         Close();
         System.Windows.Application.Current.Shutdown();
     }
@@ -446,10 +515,17 @@ public partial class MainWindow : Window
         {
             var warmup = engineWarmup;
             engineWarmup = null;
-            var warmEngine = warmup is null ? null : await warmup;
+            var warmEngine = warmup is null ? null : await warmup.WaitAsync(EngineStartLimit);
+            if (warmEngine is { View: { } warm } && !IsEngineAlive(warm))
+            {
+                // The engine stopped while the start screen waited; start a new one.
+                ViewHost.Children.Remove(warm);
+                DisposeView(warm);
+                warmEngine = null;
+            }
             var environment = warmEngine?.Environment ?? await CoreWebView2Environment.CreateAsync(
                 browserExecutableFolder: null,
-                userDataFolder: ProfileRoot);
+                userDataFolder: ProfileRoot).WaitAsync(EngineStartLimit);
 
             if (isClosed)
             {
@@ -492,6 +568,18 @@ public partial class MainWindow : Window
         }
     }
 
+    private static bool IsEngineAlive(WebView2 view)
+    {
+        try
+        {
+            return view.CoreWebView2 is { BrowserProcessId: > 0 };
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
     // Each service loads the first time it is opened, then stays alive for the session.
     private async Task<WebView2?> CreateServiceViewAsync(
         ServiceId service, CoreWebView2Environment environment, WebView2? warmView = null)
@@ -504,12 +592,13 @@ public partial class MainWindow : Window
             ViewHost.Children.Add(view);
             try
             {
-                await view.EnsureCoreWebView2Async(environment);
+                await view.EnsureCoreWebView2Async(environment).WaitAsync(EngineStartLimit);
+                EngineWatch.Track(view.CoreWebView2.BrowserProcessId);
             }
             catch (Exception)
             {
                 ViewHost.Children.Remove(view);
-                view.Dispose();
+                DisposeView(view);
                 throw;
             }
         }
@@ -517,7 +606,7 @@ public partial class MainWindow : Window
         if (isClosed || requiresViewRestart || generation != viewGeneration)
         {
             ViewHost.Children.Remove(view);
-            view.Dispose();
+            DisposeView(view);
             return null;
         }
 
@@ -607,7 +696,7 @@ public partial class MainWindow : Window
             RevealService(service, view);
             try
             {
-                await view.CoreWebView2.ExecuteScriptAsync(
+                await RunPageScriptAsync(view.CoreWebView2,
                     $"(function(){{var s=document.createElement('style');s.textContent={DarkScrollbarCssJson};document.head.appendChild(s);}})();");
             }
             catch (Exception)
@@ -624,13 +713,19 @@ public partial class MainWindow : Window
             }
 
             RevealService(service, view);
+            runningReloads.Remove(service);
 
             if (args.IsSuccess || IsPageHandledNavigationOutcome(args))
             {
                 serviceFailures.Remove(service);
+                unresponsiveServices.Remove(service);
+                failedReloads.Remove(service);
             }
             else if (ShouldShowNavigationFailure(args))
             {
+                unresponsiveServices.Remove(service);
+                if (failedReloads.TryGetValue(service, out var reload) && reload.Address == view.CoreWebView2.Source)
+                    failedReloads[service] = reload with { Failed = true };
                 serviceFailures[service] =
                     "Check your connection, then try again. Your other services stay open.";
                 StopFailedMusic(service, view);
@@ -662,8 +757,19 @@ public partial class MainWindow : Window
                 case CoreWebView2ProcessFailedKind.BrowserProcessExited:
                     HandleBrowserProcessExited();
                     return;
-                case CoreWebView2ProcessFailedKind.RenderProcessExited:
                 case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+                    // The event repeats while the page stays frozen; one check for its return is enough.
+                    if (serviceFailures.ContainsKey(service)) return;
+                    serviceFailures[service] =
+                        "This service does not answer. It comes back by itself if it recovers, or you can load it again.";
+                    unresponsiveServices.Add(service);
+                    StopFailedMusic(service, view);
+                    _ = ShowServiceWhenItAnswersAsync(service, view);
+                    break;
+                case CoreWebView2ProcessFailedKind.RenderProcessExited:
+                    unresponsiveServices.Remove(service);
+                    // A crash during a load ends that try without a NavigationCompleted event.
+                    runningReloads.Remove(service);
                     serviceFailures[service] =
                         "This service stopped responding. Try loading it again; your other services stay open.";
                     StopFailedMusic(service, view);
@@ -677,6 +783,26 @@ public partial class MainWindow : Window
                 UpdateActiveServicePresentation();
             }
         };
+    }
+
+    // A busy page or PC can freeze a page for some seconds. A script runs as soon as the page
+    // answers again, so the failure screen does not stay over a page that works.
+    private async Task ShowServiceWhenItAnswersAsync(ServiceId service, WebView2 view)
+    {
+        try
+        {
+            await RunPageScriptAsync(view.CoreWebView2, "1");
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        if (!IsCurrentView(service, view) || requiresViewRestart || !unresponsiveServices.Remove(service)) return;
+        serviceFailures.Remove(service);
+        if (activeService != service) return;
+        UpdateActiveServicePresentation();
+        await RestoreServicePlaybackAsync(service, view, preserveMusic: false);
     }
 
     private static bool ShouldShowNavigationFailure(
@@ -794,7 +920,9 @@ public partial class MainWindow : Window
 
         var hasFailure = serviceFailures.TryGetValue(service, out var message);
         var isReady = !hasFailure && views.ContainsKey(service) && revealedServices.Contains(service);
-        var showPopup = !hasFailure && IsPopupShownFor(service);
+        var showPopup = IsPopupShownFor(service);
+        // The failure screen covers the panel too.
+        if (hasFailure && popupService == service && !isPopupMediaHidden) HidePopupMedia();
         foreach (var (id, view) in views)
         {
             // The popup panel replaces its service on screen; native views cannot overlap.
@@ -850,6 +978,9 @@ public partial class MainWindow : Window
             return;
         }
 
+        // A frozen page cannot reload either, so its view is replaced.
+        if (activeService is { } frozen && unresponsiveServices.Contains(frozen)) RemoveServiceView(frozen);
+
         if (activeService is { } unopened && !views.ContainsKey(unopened) && webEnvironment is not null)
         {
             serviceFailures.Remove(unopened);
@@ -873,7 +1004,7 @@ public partial class MainWindow : Window
         FailureMessage.Text = "Trying again…";
         try
         {
-            view.CoreWebView2.Reload();
+            ReloadAfterFailure(service, view.CoreWebView2);
         }
         catch (Exception)
         {
@@ -881,6 +1012,35 @@ public partial class MainWindow : Window
                 "One App could not restart this service. Quit One App from the tray, reopen it, and try again.";
             UpdateActiveServicePresentation();
         }
+    }
+
+    private void RemoveServiceView(ServiceId service)
+    {
+        if (popupService == service) ClosePopupPanel(restoreService: false);
+        unresponsiveServices.Remove(service);
+        failedReloads.Remove(service);
+        runningReloads.Remove(service);
+        revealedServices.Remove(service);
+        if (!views.Remove(service, out var view)) return;
+        ViewHost.Children.Remove(view);
+        DisposeView(view);
+    }
+
+    // A dead link, or a blocked sign-in or forwarding site, must not lock its service: reloading
+    // that address would only fail again.
+    // An address of the service itself gets one more try, because the connection may be back.
+    private void ReloadAfterFailure(ServiceId service, CoreWebView2 core)
+    {
+        // A second F5 during a try must not count as another failure, or go back twice.
+        var now = Environment.TickCount64;
+        if (runningReloads.TryGetValue(service, out var started) && now - started < RunningReloadLimitMilliseconds) return;
+        runningReloads[service] = now;
+        var address = core.Source;
+        var failedAgain = failedReloads.TryGetValue(service, out var last) && last == (address, true);
+        failedReloads[service] = (address, false);
+        if (address == HomeUrls[service] || (IsServicePage(service, address) && !failedAgain)) core.Reload();
+        else if (core.CanGoBack) core.GoBack();
+        else core.Navigate(HomeUrls[service]);
     }
 
     private async Task RestoreActiveViewAfterNavigationAsync(ServiceId service, WebView2 view)
@@ -1031,7 +1191,7 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private async Task RestoreServicePlaybackAsync(ServiceId service, WebView2 view, bool preserveMusic)
+    private async Task RestoreServicePlaybackAsync(ServiceId service, WebView2 view, bool preserveMusic, int attempt = 0)
     {
         if (!isInitializationComplete || requiresViewRestart || !IsCurrentView(service, view))
         {
@@ -1044,6 +1204,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (attempt == 0) playbackRestoreVersion++;
+        var restoreVersion = playbackRestoreVersion;
         var continuedMusic = CanContinueMusic(service);
         var stopVersion = musicStopVersion;
         if (!TrySetViewMuted(view, true))
@@ -1054,6 +1216,19 @@ public partial class MainWindow : Window
         if (!await PauseMediaAsync(view))
         {
             if (service == ServiceId.Spotify) StopMusicContinuation();
+            // A slow embedded player can miss the time limit once. Without another try, the
+            // service on screen would stay silent until the next switch.
+            if (attempt >= PlaybackRestoreRetries) return;
+            await Task.Delay(PlaybackRestoreRetryDelay);
+            if (restoreVersion == playbackRestoreVersion && activeService == service)
+                await RestoreServicePlaybackAsync(service, view, preserveMusic: false, attempt + 1);
+            return;
+        }
+        if (popupView is not null && popupService == service && !continuedMusic)
+        {
+            // The popup panel covers this service; it stays silent until the panel closes.
+            // Spotify that may keep playing stays audible, as under Settings.
+            FocusActiveView();
             return;
         }
         if (!isInitializationComplete || requiresViewRestart || !IsCurrentView(service, view)
@@ -1109,6 +1284,12 @@ public partial class MainWindow : Window
     private async void WheelSurface_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         UpdateSwitcherHover();
+        if (!isSettingsHovered && !isFullscreenHovered && !isLyricsHovered && hoveredService is null)
+        {
+            return;
+        }
+
+        isSwitcherShortcutUsed = isSwitcherShortcutHeld;
         if (isSettingsHovered)
         {
             e.Handled = true;
@@ -1138,8 +1319,31 @@ public partial class MainWindow : Window
         await closeAnimation;
     }
 
+    private bool IsKeyRepeat(Key key)
+    {
+        var now = Environment.TickCount64;
+        var repeats = heldKeys.TryGetValue(key, out var last) && now - last < KeyRepeatLimitMilliseconds;
+        heldKeys[key] = now;
+        return repeats;
+    }
+
+    private void HandleSwitcherShortcut()
+    {
+        if (!IsKeyRepeat(Key.Space)) isSwitcherShortcutUsed = false;
+        if (isSwitcherShortcutHeld || isSwitcherShortcutUsed) return;
+        isSwitcherShortcutHeld = true;
+        OpenCenteredSwitcher();
+    }
+
     private void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        // One press of Esc closes one thing, also when the key is held.
+        if (e.Key == Key.Escape && IsKeyRepeat(Key.Escape) && (isQuickGuideOpen || isSettingsOpen || isFullScreen))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (isQuickGuideOpen)
         {
             if (e.Key == Key.Escape)
@@ -1168,12 +1372,7 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.Control)
         {
-            if (!isSwitcherShortcutHeld)
-            {
-                isSwitcherShortcutHeld = true;
-                OpenCenteredSwitcher();
-            }
-
+            HandleSwitcherShortcut();
             e.Handled = true;
             return;
         }
@@ -1198,7 +1397,7 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.F11 && Keyboard.Modifiers == ModifierKeys.None)
         {
-            ToggleFullScreen();
+            if (!IsKeyRepeat(Key.F11)) ToggleFullScreen();
             e.Handled = true;
             return;
         }
@@ -1220,11 +1419,12 @@ public partial class MainWindow : Window
         }
 
         e.Handled = true;
-        RefreshActiveService();
+        if (!IsKeyRepeat(e.Key)) RefreshActiveService();
     }
 
     // The mouse Back side button leaves the guide or Settings, like Back to Settings and Home.
-    private async void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    // It acts on release: a page that shows on the press would get the release and go back too.
+    private async void MainWindow_PreviewMouseUp(object sender, MouseButtonEventArgs e)
     {
         if (e.ChangedButton != MouseButton.XButton1)
         {
@@ -1252,9 +1452,21 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (unresponsiveServices.Contains(service))
+        {
+            RetryServiceButton_Click(this, new RoutedEventArgs());
+            return;
+        }
+
         try
         {
-            view.CoreWebView2?.Reload();
+            // Refresh what is on screen: a sign-in in the popup panel needs its hidden service page as it is.
+            if (IsPopupShownFor(service) && popupView is { } popup) popup.CoreWebView2?.Reload();
+            else if (view.CoreWebView2 is not { } core) return;
+            else if (serviceFailures.ContainsKey(service)) ReloadAfterFailure(service, core);
+            // Reloading before the first page arrives would only reload the empty page under it.
+            else if (!revealedServices.Contains(service) && core.Source == "about:blank") core.Navigate(HomeUrls[service]);
+            else core.Reload();
         }
         catch (Exception ex) when (ex is InvalidOperationException or COMException)
         {
@@ -1264,7 +1476,9 @@ public partial class MainWindow : Window
 
     private async void MainWindow_PreviewKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        heldKeys.Remove(e.Key);
         var switcherKeyReleased = e.Key is Key.Space or Key.LeftCtrl or Key.RightCtrl;
+        if (switcherKeyReleased) isSwitcherShortcutUsed = false;
         if (!isSwitcherShortcutHeld || !switcherKeyReleased)
         {
             return;
@@ -1492,10 +1706,15 @@ public partial class MainWindow : Window
         SetLyricsHovered(false);
         UpdateLyricsActionPresentation();
         UpdateWheelVisuals(animateIcons: false);
-        switcherPointerStart = Mouse.GetPosition(RootGrid);
+        // WPF does not know the pointer's place while it is over a web page, so Windows is asked.
+        // The capture below can already raise a move; no distance counts until the start is known.
+        switcherPointerStart = new System.Windows.Point(double.NaN, double.NaN);
         hasSwitcherPointerMoved = false;
         SwitcherPopup.IsOpen = true;
         WheelRoot.CaptureMouse();
+        switcherPointerStart = GetCursorPos(out var cursor)
+            ? RootGrid.PointFromScreen(new System.Windows.Point(cursor.X, cursor.Y))
+            : Mouse.GetPosition(RootGrid);
         AnimateWheelOpen();
 
         var captureVersion = ++glassCaptureVersion;
@@ -2071,6 +2290,42 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>
+    /// Runs a script in the page and returns its value as JSON. ExecuteScriptAsync would count as a
+    /// click by the user, and the page could then open browser tabs or start sound by itself.
+    /// </summary>
+    internal static async Task<string> RunPageScriptAsync(CoreWebView2 core, string script)
+    {
+        // Unlike ExecuteScriptAsync, this call never answers when the engine or the page ends.
+        var ended = new TaskCompletionSource();
+        void Failed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
+                or CoreWebView2ProcessFailedKind.RenderProcessExited) ended.TrySetResult();
+        }
+
+        string answer;
+        core.ProcessFailed += Failed;
+        try
+        {
+            var call = core.CallDevToolsProtocolMethodAsync("Runtime.evaluate",
+                JsonSerializer.Serialize(new { expression = script, returnByValue = true, userGesture = false }));
+            if (await Task.WhenAny(call, ended.Task) != call)
+                throw new InvalidOperationException("The page ended before its script answered.");
+            answer = await call;
+        }
+        finally
+        {
+            try { core.ProcessFailed -= Failed; }
+            catch (Exception) { /* The view closed in the meantime. */ }
+        }
+
+        using var document = JsonDocument.Parse(answer);
+        return !document.RootElement.TryGetProperty("exceptionDetails", out _)
+            && document.RootElement.TryGetProperty("result", out var result)
+            && result.TryGetProperty("value", out var value) ? value.GetRawText() : "null";
+    }
+
     private static void TrackMediaFrame(HashSet<CoreWebView2Frame> frames, CoreWebView2Frame frame)
     {
         frames.Add(frame);
@@ -2099,7 +2354,7 @@ public partial class MainWindow : Window
                 var results = await Task.WhenAll(frames.ToArray().Select(PauseFrameMediaAsync));
                 framesPaused = !results.Contains(false);
             }
-            var pagePaused = await core.ExecuteScriptAsync(PauseMediaScript) == "true";
+            var pagePaused = await RunPageScriptAsync(core, PauseMediaScript) == "true";
             return framesPaused && pagePaused;
         }
         catch (Exception)

@@ -66,6 +66,7 @@ internal static partial class Program
                 await Check("Start screen order loads, moves tiles, saves and shows on the start screen", StartOrderChecks);
                 await Check("Music setting has no hover popup", () => NoGeneralHoverPopup("KeepMusicPlayingSetting"));
                 await Check("Windows startup setting has no hover popup", () => NoGeneralHoverPopup("StartupSetting"));
+                await BugFixChecks();
                 await Check("Close to tray setting has no hover popup", () => NoGeneralHoverPopup("CloseToTraySetting"));
                 await Check("Sign-in and same-site popups stay in One App; other sites go to the browser", PopupTargetChecks);
                 await Check("Lyrics: timed, plain and instrumental lyrics parse correctly", LyricsParseChecks);
@@ -253,6 +254,8 @@ internal static partial class Program
             if (spotifyLive)
                 await Check("Spotify web player loads with the lyrics script and gets its Widevine module", () => SpotifyLiveCheck(host, environment));
 
+            await BugFixBrowserChecks(host, environment);
+
             if (crashWhileSettingsOpen) Invoke(fixture.Window, "OpenSettings");
             // The PID comes from this private environment, never from a process-name search.
             using var browser = Process.GetProcessById((int)active.CoreWebView2.BrowserProcessId);
@@ -264,6 +267,11 @@ internal static partial class Program
                     await (Task)Invoke(fixture.Window, "SetActiveServiceAsync", ServiceId.X)!);
             }
             await WaitUntil(() => Get<bool>(fixture.Window, "requiresViewRestart"));
+            await Check("A view of a stopped engine counts as dead", () =>
+            {
+                Assert(!(bool)InvokeStatic("IsEngineAlive", active)!, "A stopped engine must not be used again.");
+                return Task.CompletedTask;
+            });
             if (crashWhileSettingsOpen)
             {
                 await Check("Home after browser exits in Settings is safe", async () =>
@@ -311,7 +319,11 @@ internal static partial class Program
                 return Task.CompletedTask;
             });
         }
-        finally { host.Close(); }
+        finally
+        {
+            host.Close();
+            await DeleteTestFolderAsync(profile);
+        }
     }
 
     // Exercise the shared F5/Ctrl+R operation without depending on physical keyboard state.
@@ -733,8 +745,8 @@ internal static partial class Program
         Set(fixture.Window, "isInitializationComplete", true);
         async Task Press(MouseButton button)
         {
-            var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, button) { RoutedEvent = Mouse.PreviewMouseDownEvent };
-            Invoke(fixture.Window, "MainWindow_PreviewMouseDown", fixture.Window, args);
+            var args = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, button) { RoutedEvent = Mouse.PreviewMouseUpEvent };
+            Invoke(fixture.Window, "MainWindow_PreviewMouseUp", fixture.Window, args);
             await fixture.Window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         }
         Invoke(fixture.Window, "OpenSettings");
@@ -1451,6 +1463,11 @@ internal static partial class Program
             (ServiceId.Reddit, "https://www.youtube.com/watch?v=1", "Browser"),
             (ServiceId.X, "https://notx.com/", "Browser"),
             (ServiceId.X, "https://x.com.evil.example/", "Browser"),
+            (ServiceId.YouTube, "https://www.youtube.com/redirect?event=video_description&q=https%3A%2F%2Fexample.com", "Browser"),
+            (ServiceId.YouTube, "https://www.youtube.com/watch?v=1", "Panel"),
+            (ServiceId.Instagram, "https://l.instagram.com/?u=https%3A%2F%2Fexample.com", "Browser"),
+            (ServiceId.Instagram, "https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.com", "Browser"),
+            (ServiceId.Reddit, "https://out.reddit.com/t3_1?url=https%3A%2F%2Fexample.com", "Browser"),
             (ServiceId.YouTube, "javascript:alert(1)", "Blocked"),
             (ServiceId.YouTube, "file:///C:/Windows/win.ini", "Blocked"),
             (ServiceId.YouTube, "not a url", "Blocked"),
@@ -2574,9 +2591,12 @@ internal static partial class Program
             await Playing(false);
             Assert(music.CoreWebView2.IsMuted && !Get<bool>(fixture.Window, "musicCanContinue"), "An error must revoke background audio.");
         });
-        await Check("Failed tray Open while visible permits later Music recovery", async () =>
+        await Check("Failed tray Open permits later Music recovery", async () =>
         {
             await StartMusic();
+            Invoke(fixture.Window, "HideToTray");
+            await Playing(false);
+            await music.CoreWebView2.ExecuteScriptAsync("document.querySelector('audio').play();");
             try
             {
                 await music.CoreWebView2.ExecuteScriptAsync("document.querySelector('audio').pause = () => { throw new Error('pause failed'); };");
@@ -2587,13 +2607,37 @@ internal static partial class Program
                 await Switch(ServiceId.X);
                 await Switch(ServiceId.Spotify);
                 await Playing(false);
-                Assert(!music.CoreWebView2.IsMuted, "A successful return must permit manual Play after failed visible tray Open.");
+                Assert(!music.CoreWebView2.IsMuted, "A successful return must permit manual Play after a failed tray Open.");
             }
             finally
             {
                 await music.CoreWebView2.ExecuteScriptAsync("delete document.querySelector('audio').pause;");
                 await (Task)Invoke(fixture.Window, "RestoreActiveViewAfterNavigationAsync", ServiceId.Spotify, music)!;
             }
+        });
+        await Check("Tray click on a visible window keeps Music playing and audible", async () =>
+        {
+            await StartMusic();
+            Invoke(fixture.Window, "RestoreFromTray");
+            await Playing(true);
+            Invoke(fixture.Window, "OpenSettings");
+            Invoke(fixture.Window, "RestoreFromTray");
+            await (Task)Invoke(fixture.Window, "CloseSettingsAsync")!;
+            await Playing(true);
+            Assert(!music.CoreWebView2.IsMuted, "A tray click must never leave Music silent.");
+        });
+        await Check("Settings saves and closes while Spotify's page is frozen", async () =>
+        {
+            await StartMusic();
+            Invoke(fixture.Window, "OpenSettings");
+            await music.CoreWebView2.ExecuteScriptAsync("setTimeout(() => { const end = Date.now() + 5000; while (Date.now() < end); }, 0);");
+            await Task.Delay(200);
+            Select("KeepMusicPlayingSetting", false);
+            var timer = Stopwatch.StartNew();
+            Assert(await Save("KeepMusicPlayingSetting") && timer.Elapsed < TimeSpan.FromSeconds(3), "A frozen page must not hold a settings save.");
+            await Playing(false);
+            Option(true);
+            await (Task)Invoke(fixture.Window, "CloseSettingsAsync")!;
         });
         await Check("Close during pending Music restore prevents late unmute", async () =>
         {
@@ -2788,6 +2832,8 @@ internal static partial class Program
             Invoke(Window, "DisposeTrayIcon");
             Set(Window, "isQuitRequested", true);
             Window.Close();
+            var folder = Path.GetDirectoryName(SettingsPath)!;
+            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
     }
 }

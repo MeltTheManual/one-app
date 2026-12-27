@@ -3,6 +3,8 @@
     "src/OneApp/App.xaml",
     "src/OneApp/App.xaml.cs",
     "src/OneApp/SingleInstance.cs",
+    "src/OneApp/EngineWatch.cs",
+    "src/OneApp/NamedElements.cs",
     "src/OneApp/AssemblyInfo.cs",
     "src/OneApp/MainWindow.QuickGuide.cs",
     "src/OneApp/MainWindow.Settings.cs",

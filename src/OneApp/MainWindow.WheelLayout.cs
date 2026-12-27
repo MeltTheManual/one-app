@@ -35,6 +35,8 @@ public partial class MainWindow
     // Draws the same orbital wheel as the switcher; sectors stay the invisible drag targets.
     private void BuildWheelLayoutEditor()
     {
+        // A save can rebuild the editor during a press; the mouse must not stay captured.
+        EndWheelLayoutPress();
         WheelLayoutCanvas.Children.Clear();
         wheelLayoutElements.Clear();
         wheelLayoutPressed = null;
@@ -376,6 +378,7 @@ public partial class MainWindow
         try
         {
             SavePreferences(preferences);
+            ClearSettingsNotice();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

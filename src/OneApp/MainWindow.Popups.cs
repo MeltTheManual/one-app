@@ -28,16 +28,41 @@ public partial class MainWindow
             [ServiceId.GitHub] = ["github.com"],
             [ServiceId.Instagram] = ["instagram.com"],
             [ServiceId.HackerTube] = ["hackertube.org"],
-            // LinkedIn also offers Microsoft sign-in, which opens in a popup.
-            [ServiceId.LinkedIn] = ["linkedin.com", "login.microsoftonline.com", "login.live.com"],
+            [ServiceId.LinkedIn] = ["linkedin.com"],
         };
 
     // Supported sign-in providers that the services open in popups.
     private static readonly string[] SignInDomains = ["accounts.google.com", "appleid.apple.com", "facebook.com"];
 
+    // LinkedIn also offers Microsoft sign-in, which opens in a popup.
+    private static readonly string[] LinkedInSignInDomains = ["login.microsoftonline.com", "login.live.com"];
+
     private WebView2? popupView;
     private ServiceId? popupService;
     private bool isPopupOpening;
+    private bool isPopupMediaHidden;
+    private int popupRestoreVersion;
+    // The checks replace this, so they never open a real browser.
+    internal static Action<string> BrowserLauncher = OpenInDefaultBrowser;
+
+    // Pages on a service's own domain that only forward to another website.
+    private static bool IsOutsideRedirect(Uri uri, string host) =>
+        host is "l.instagram.com" or "l.facebook.com" or "lm.facebook.com" or "out.reddit.com"
+        || (uri.AbsolutePath == "/redirect" && (host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.Ordinal)));
+
+    private static bool IsInDomains(string host, IEnumerable<string> domains) =>
+        domains.Any(domain => host == domain || host.EndsWith("." + domain, StringComparison.Ordinal));
+
+    private static bool IsServiceHost(ServiceId service, string host) =>
+        IsInDomains(host, ServiceSiteDomains[service]) || IsInDomains(host, SignInDomains)
+        || (service == ServiceId.LinkedIn && IsInDomains(host, LinkedInSignInDomains));
+
+    /// <summary>A page of the service itself, not a sign-in provider or a forwarding address.</summary>
+    internal static bool IsServicePage(ServiceId service, string? uri) =>
+        Uri.TryCreate(uri, UriKind.Absolute, out var parsed)
+        && (parsed.Scheme == Uri.UriSchemeHttps || parsed.Scheme == Uri.UriSchemeHttp)
+        && parsed.IdnHost.ToLowerInvariant() is var host
+        && IsInDomains(host, ServiceSiteDomains[service]) && !IsOutsideRedirect(parsed, host);
 
     internal static PopupTarget ClassifyPopup(ServiceId service, string? uri)
     {
@@ -62,8 +87,7 @@ public partial class MainWindow
         }
 
         var host = parsed.IdnHost.ToLowerInvariant();
-        return ServiceSiteDomains[service].Concat(SignInDomains)
-            .Any(domain => host == domain || host.EndsWith("." + domain, StringComparison.Ordinal))
+        return IsServiceHost(service, host) && !IsOutsideRedirect(parsed, host)
             ? PopupTarget.Panel
             : PopupTarget.Browser;
     }
@@ -105,6 +129,11 @@ public partial class MainWindow
             args.Handled = true;
             popupView = view;
             popupService = service;
+            isPopupMediaHidden = false;
+            // The user can have left for the tray or Settings while the panel opened.
+            if (isHiddenToTray || isSettingsOpen) HidePopupMedia();
+            // The panel hides the service, so its media pauses as on a switch.
+            if (views.TryGetValue(service, out var covered)) HideServiceMedia(service, covered);
             PopupBackText.Text = $"←  Back to {ServiceDisplayName(service)}";
             PopupTitle.Text = "";
             UpdateActiveServicePresentation();
@@ -119,6 +148,8 @@ public partial class MainWindow
 
             // Without a panel, the request falls back to the default site window.
             args.Handled = false;
+            // An older panel may have closed for this one; show the service again.
+            if (!isClosed && !requiresViewRestart && popupView is null) ShowServiceAfterPopup(service);
         }
         finally
         {
@@ -134,7 +165,8 @@ public partial class MainWindow
         {
             case PopupTarget.Browser:
                 args.Handled = true;
-                OpenInDefaultBrowser(args.Uri);
+                // WebView2 has no popup blocker; a page or advert may not open browser tabs by itself.
+                if (args.IsUserInitiated) BrowserLauncher(args.Uri);
                 return true;
             case PopupTarget.Blocked:
                 args.Handled = true;
@@ -199,6 +231,8 @@ public partial class MainWindow
         core.Settings.AreHostObjectsAllowed = false;
         core.Settings.IsWebMessageEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
+        var frames = MediaFrames.GetOrCreateValue(core);
+        core.FrameCreated += (_, args) => TrackMediaFrame(frames, args.Frame);
         view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x20, 0x21, 0x24);
         core.DocumentTitleChanged += (_, _) =>
         {
@@ -224,7 +258,7 @@ public partial class MainWindow
         ClosePopupPanel(restoreService: true);
 
     private bool IsPopupShownFor(ServiceId service) =>
-        popupView is not null && popupService == service && !isSettingsOpen;
+        popupView is not null && popupService == service && !isSettingsOpen && !serviceFailures.ContainsKey(service);
 
     private void UpdatePopupPresentation(bool show)
     {
@@ -232,7 +266,44 @@ public partial class MainWindow
         if (popupView is not null)
         {
             popupView.Visibility = show ? Visibility.Visible : Visibility.Hidden;
+            if (show && isPopupMediaHidden) _ = RestorePopupMediaAsync();
         }
+    }
+
+    // The tray, Settings and the guide hide the panel; its media pauses like a service's media.
+    private void HidePopupMedia()
+    {
+        if (popupView is not { } popup) return;
+        isPopupMediaHidden = true;
+        popupRestoreVersion++;
+        if (TrySetViewMuted(popup, true)) _ = PauseMediaAsync(popup);
+    }
+
+    private async Task RestorePopupMediaAsync()
+    {
+        // Only the newest restore may act; an older one could mute the panel again.
+        var version = ++popupRestoreVersion;
+        for (var attempt = 0; attempt <= PlaybackRestoreRetries && version == popupRestoreVersion; attempt++)
+        {
+            if (popupView is not { } popup || popupService is not { } service || !TrySetViewMuted(popup, true)) return;
+            var paused = await PauseMediaAsync(popup);
+            if (version != popupRestoreVersion || !ReferenceEquals(popup, popupView) || isHiddenToTray
+                || activeService != service || !IsPopupShownFor(service)) return;
+            if (paused)
+            {
+                if (TrySetViewMuted(popup, false)) isPopupMediaHidden = false;
+                return;
+            }
+            await Task.Delay(PlaybackRestoreRetryDelay);
+        }
+    }
+
+    private void ShowServiceAfterPopup(ServiceId service)
+    {
+        UpdateActiveServicePresentation();
+        FocusActiveView();
+        if (activeService == service && views.TryGetValue(service, out var view))
+            _ = RestoreServicePlaybackAsync(service, view, preserveMusic: true);
     }
 
     private void ClosePopupPanel(bool restoreService)
@@ -242,20 +313,17 @@ public partial class MainWindow
             return;
         }
 
+        var service = popupService;
         popupView = null;
         popupService = null;
         UpdatePopupPresentation(show: false);
         RemovePopupView(view);
-        if (restoreService)
-        {
-            UpdateActiveServicePresentation();
-            FocusActiveView();
-        }
+        if (restoreService && service is { } opener) ShowServiceAfterPopup(opener);
     }
 
     private void RemovePopupView(WebView2 view)
     {
         PopupViewHost.Children.Remove(view);
-        view.Dispose();
+        DisposeView(view);
     }
 }

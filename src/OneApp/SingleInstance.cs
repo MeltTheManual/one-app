@@ -8,21 +8,52 @@ namespace OneApp;
 
 internal sealed class SingleInstance : IDisposable
 {
-    private readonly Mutex mutex;
+    private readonly Mutex? mutex;
     private readonly string pipeName;
     private readonly CancellationTokenSource shutdown = new();
     private Task? listener;
 
-    public bool IsPrimary { get; }
+    public bool IsPrimary { get; private set; }
 
     // Construct and dispose on the startup/UI thread, which owns the mutex.
     public SingleInstance(string name)
     {
         pipeName = name;
-        mutex = new Mutex(false, @"Local\" + name);
+        try { mutex = new Mutex(false, @"Local\" + name); }
+        catch (UnauthorizedAccessException)
+        {
+            // One App already runs as administrator; this copy may not open its mutex.
+            return;
+        }
+        TryTakeOver();
+    }
+
+    private void TryTakeOver()
+    {
+        if (IsPrimary || mutex is null) return;
         try { IsPrimary = mutex.WaitOne(0); }
         catch (AbandonedMutexException) { IsPrimary = true; }
     }
+
+    /// <summary>
+    /// Shows the running copy, or becomes the primary copy when the running one is closing.
+    /// Returns false when neither happened in time.
+    /// </summary>
+    public bool ActivateExistingOrTakeOver(TimeSpan timeout)
+    {
+        var deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+        do
+        {
+            if (ActivateExistingAsync(TimeSpan.FromMilliseconds(500)).GetAwaiter().GetResult()) return true;
+            TryTakeOver();
+            // A refused connection returns at once; do not spin until the deadline.
+            if (!IsPrimary) Thread.Sleep(50);
+        } while (!IsPrimary && Environment.TickCount64 < deadline);
+        return IsPrimary;
+    }
+
+    /// <summary>A copy that is closing must not accept a new launch, which would then show nothing.</summary>
+    public void StopListening() => shutdown.Cancel();
 
     public void Listen(Action activate)
     {
@@ -81,6 +112,7 @@ internal sealed class SingleInstance : IDisposable
                 return acknowledgement[0] == 1;
             }
             catch (OperationCanceledException) { return false; }
+            catch (UnauthorizedAccessException) { return false; }
             catch (IOException)
             {
                 // Rapid launches can connect while the previous pipe is closing.
@@ -97,8 +129,8 @@ internal sealed class SingleInstance : IDisposable
         // The listener only queues UI work, so it never waits on the UI thread.
         listener?.GetAwaiter().GetResult();
         shutdown.Dispose();
-        if (IsPrimary) mutex.ReleaseMutex();
-        mutex.Dispose();
+        if (IsPrimary) mutex?.ReleaseMutex();
+        mutex?.Dispose();
     }
 
     [DllImport("kernel32.dll", SetLastError = true)]

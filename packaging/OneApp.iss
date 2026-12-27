@@ -68,6 +68,10 @@ Type: filesandordirs; Name: "{app}\tr"
 Type: filesandordirs; Name: "{app}\zh-Hans"
 Type: filesandordirs; Name: "{app}\zh-Hant"
 
+; These names contain the .NET version, so an update would leave the old ones behind.
+Type: files; Name: "{app}\mscordaccore_*.dll"
+Type: filesandordirs; Name: "{app}\Licenses"
+
 [Icons]
 Name: "{userprograms}\One App"; Filename: "{app}\One App.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Assets\OneApp.ico"; Comment: "YouTube, Spotify, X, Reddit, WhatsApp, GitHub, Instagram, HackerTube and LinkedIn in one app"; AppUserModelID: "OneApp.Desktop"
 Name: "{userdesktop}\One App"; Filename: "{app}\One App.exe"; WorkingDir: "{app}"; IconFilename: "{app}\Assets\OneApp.ico"; Tasks: desktopicon
@@ -119,7 +123,10 @@ begin
     Exit;
   end;
 
-  WizardForm.StatusLabel.Caption := 'Installing Microsoft WebView2. This requires an internet connection...';
+  // Setup shows its "Preparing to Install" page now; StatusLabel is on a later page.
+  WizardForm.PreparingLabel.Caption := 'Installing Microsoft WebView2. This requires an internet connection and can take a few minutes...';
+  WizardForm.PreparingLabel.Visible := True;
+  WizardForm.PreparingLabel.Update;
   ExtractTemporaryFile('MicrosoftEdgeWebview2Setup.exe');
   if not Exec(ExpandConstant('{tmp}\MicrosoftEdgeWebview2Setup.exe'),
     '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
