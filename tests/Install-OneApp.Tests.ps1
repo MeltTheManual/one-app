@@ -37,9 +37,9 @@ try {
         throw 'FAIL: The existing uninstaller changed.'
     }
     Write-Output 'PASS: Setup-managed installation is refused before publish; uninstaller preserved.'
-    Write-Output "Isolated fixture: $fixtureRoot"
 }
 finally {
     $env:LOCALAPPDATA = $savedLocalData
     $env:APPDATA = $savedAppData
+    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
 }

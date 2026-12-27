@@ -22,7 +22,7 @@ dotnet build tests/OneApp.LaunchTests -warnaserror
 dotnet format src/OneApp/OneApp.csproj --verify-no-changes
 dotnet run --no-build --project tests/OneApp.RecoveryTests
 dotnet run --no-build --project tests/OneApp.LaunchTests
-powershell -File tests/Install-OneApp.Tests.ps1
+powershell -ExecutionPolicy Bypass -File tests/Install-OneApp.Tests.ps1
 ```
 
 If you change navigation, media, popups or recovery, also run the checks that start a real

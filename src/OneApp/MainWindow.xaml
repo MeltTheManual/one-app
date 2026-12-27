@@ -1,6 +1,7 @@
 <Window x:Class="OneApp.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:OneApp"
         Title="One App" Height="720" Width="1280" MinWidth="540" MinHeight="460"
         Icon="Assets/OneApp.ico"
         Background="#FF202124"
@@ -693,7 +694,7 @@
                                     </StackPanel>
                                 </Button>
                             </Grid>
-                            <UniformGrid x:Name="StartOrderGrid" Margin="15,0,15,15" Background="Transparent"
+                            <local:NamedUniformGrid x:Name="StartOrderGrid" Margin="15,0,15,15" Background="Transparent"
                                          AutomationProperties.Name="Start screen order editor"
                                          PreviewMouseLeftButtonDown="StartOrder_PreviewMouseLeftButtonDown"
                                          PreviewMouseMove="StartOrder_PreviewMouseMove"
@@ -721,7 +722,7 @@
                                 </Button>
                             </Grid>
                             <Viewbox Width="320" Height="320" Margin="12,6,12,22" HorizontalAlignment="Center">
-                                <Canvas x:Name="WheelLayoutCanvas" Width="500" Height="500" Background="Transparent"
+                                <local:NamedCanvas x:Name="WheelLayoutCanvas" Width="500" Height="500" Background="Transparent"
                                         Cursor="Hand" AutomationProperties.Name="Wheel layout editor"
                                         MouseLeftButtonDown="WheelLayout_MouseLeftButtonDown"
                                         MouseMove="WheelLayout_MouseMove"
@@ -1075,7 +1076,7 @@
                                         <TextBlock Text="Hold to open the wheel" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,26">
-                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="1" FontSize="14" /><TextBlock Text="to" Foreground="#7F8B9C" FontSize="13" VerticalAlignment="Center" Margin="8,0" /><ContentControl Style="{StaticResource GuideKey}" Content="8" FontSize="14" /></StackPanel>
+                                        <StackPanel Orientation="Horizontal"><ContentControl Style="{StaticResource GuideKey}" Content="1" FontSize="14" /><TextBlock Text="to" Foreground="#7F8B9C" FontSize="13" VerticalAlignment="Center" Margin="8,0" /><ContentControl Style="{StaticResource GuideKey}" Content="9" FontSize="14" /></StackPanel>
                                         <TextBlock Text="Choose a service on the start screen" Foreground="#B9C1CD" FontSize="15" Margin="0,10,0,0" />
                                     </StackPanel>
                                     <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,26">
@@ -1499,7 +1500,7 @@
                     </Border>
                 </Canvas>
                 </Viewbox>
-                <Border x:Name="LyricsControl" Width="46" Height="46" CornerRadius="13"
+                <local:NamedBorder x:Name="LyricsControl" Width="46" Height="46" CornerRadius="13"
                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,114"
                         Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1"
                         IsHitTestVisible="False" ToolTip="Lyrics"
@@ -1507,8 +1508,8 @@
                     <TextBlock Text="&#xE8D6;"
                                FontFamily="Segoe MDL2 Assets" FontSize="21"
                                Foreground="#EFF4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <Border x:Name="FullscreenControl" Width="46" Height="46" CornerRadius="13"
+                </local:NamedBorder>
+                <local:NamedBorder x:Name="FullscreenControl" Width="46" Height="46" CornerRadius="13"
                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,60"
                         Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1"
                         IsHitTestVisible="False" ToolTip="Full screen"
@@ -1516,15 +1517,15 @@
                     <TextBlock x:Name="FullscreenIcon" Text="&#xE740;"
                                FontFamily="Segoe MDL2 Assets" FontSize="22"
                                Foreground="#EFF4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-                <Border x:Name="SettingsGear" Width="46" Height="46" CornerRadius="13"
+                </local:NamedBorder>
+                <local:NamedBorder x:Name="SettingsGear" Width="46" Height="46" CornerRadius="13"
                         HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
                         Background="#EB0E1626" BorderBrush="#24FFFFFF" BorderThickness="1"
                         IsHitTestVisible="False" ToolTip="Settings"
                         AutomationProperties.Name="Settings">
                     <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="23"
                                Foreground="#EFF4FF" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
+                </local:NamedBorder>
                 </Grid>
             </Border>
         </Popup>

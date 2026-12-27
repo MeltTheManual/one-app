@@ -79,6 +79,7 @@ public partial class MainWindow
         try
         {
             await view.EnsureCoreWebView2Async(environment);
+            EngineWatch.Track(view.CoreWebView2.BrowserProcessId);
             if (!isClosed && view.CoreWebView2 is not null)
                 return new WarmEngine(environment, view);
         }
@@ -88,7 +89,7 @@ public partial class MainWindow
         }
 
         ViewHost.Children.Remove(view);
-        view.Dispose();
+        DisposeView(view);
         return isClosed ? null : new WarmEngine(environment, null);
     }
 
@@ -146,6 +147,7 @@ public partial class MainWindow
         isStartChooserOpen = false;
         startService = service;
         StartChooserPanel.Visibility = Visibility.Collapsed;
+        ShowServiceLoading(service);
         await InitializeViewsAsync();
     }
 }

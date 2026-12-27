@@ -45,17 +45,21 @@ internal sealed record NowPlaying(string Title, string Artist, string Album, dou
     public bool HasSong => !string.IsNullOrWhiteSpace(Title);
     public string TrackKey => $"{Title.Trim()}\n{Artist.Trim()}";
 
-    // Runs in Spotify's page before the page's own scripts. It only remembers the media element
-    // that plays last and the last position Spotify reports to Windows; it changes nothing.
+    // Runs in Spotify's page before the page's own scripts. It only remembers the media elements
+    // that play and the last position Spotify reports to Windows; it changes nothing. A muted
+    // element is a moving picture, not the song.
     public const string HookScript = """
         (() => {
             if (window.top !== window || window.__oneAppLyricsHook) return;
             let media = null;
             let position = null;
+            const played = new Set();
             try {
                 const play = HTMLMediaElement.prototype.play;
                 HTMLMediaElement.prototype.play = function () {
-                    media = this;
+                    if (!this.muted || (this instanceof HTMLAudioElement && (!media || media.paused))) media = this;
+                    played.forEach((element) => { if (element.paused) played.delete(element); });
+                    played.add(this);
                     return play.apply(this, arguments);
                 };
             } catch (e) { }
@@ -73,7 +77,7 @@ internal sealed record NowPlaying(string Title, string Artist, string Album, dou
             } catch (e) { }
             try {
                 Object.defineProperty(window, '__oneAppLyricsHook', {
-                    value: Object.freeze({ media: () => media, position: () => position }),
+                    value: Object.freeze({ media: () => media, position: () => position, playing: () => Array.from(played) }),
                 });
             } catch (e) { }
         })();
@@ -101,7 +105,7 @@ internal sealed record NowPlaying(string Title, string Artist, string Album, dou
             let media = hook ? hook.media() : null;
             if (!media || media.paused) {
                 const found = Array.from(document.querySelectorAll('video, audio'));
-                const live = found.find((element) => !element.paused);
+                const live = found.find((element) => !element.paused && !element.muted) || (!media && found.find((element) => !element.paused));
                 if (live) media = live;
                 else if (!media && found.length) media = found[0];
             }
@@ -119,7 +123,10 @@ internal sealed record NowPlaying(string Title, string Artist, string Album, dou
                 duration = state.duration;
             } else {
                 position = clock(text('[data-testid="playback-position"]'));
-                duration = clock(text('[data-testid="playback-duration"]'));
+                const length = text('[data-testid="playback-duration"]');
+                duration = clock(length);
+                // The bar can show the time that is left, such as "-2:49", instead of the length.
+                if (length.startsWith('-')) duration = position === null || duration === null ? null : position + duration;
                 const button = document.querySelector('[data-testid="control-button-playpause"]');
                 playing = !!button && /pause/i.test(button.getAttribute('aria-label') || '');
             }
@@ -290,7 +297,8 @@ internal sealed partial class LyricsClient
         if (!string.IsNullOrWhiteSpace(album)) query += $"&album_name={Uri.EscapeDataString(album)}";
         if (duration is { } seconds) query += $"&duration={seconds}";
         using var response = await SendAsync(query, cancellation);
-        if (response.StatusCode == HttpStatusCode.NotFound) return new LyricsLookup(LyricsLookupStatus.NotFound);
+        // LRCLIB answers a song without an artist with "bad request"; trying again cannot help.
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.BadRequest) return new LyricsLookup(LyricsLookupStatus.NotFound);
         if (!response.IsSuccessStatusCode) return Failure(response);
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellation));
         return ToLookup(document.RootElement);
@@ -316,6 +324,7 @@ internal sealed partial class LyricsClient
             .Where(candidate => (duration is null || candidate.Gap <= 3) && candidate.Lookup.Status == LyricsLookupStatus.Found)
             .ToList();
         var best = candidates
+            .Where(candidate => IsSameTitle(candidate.Title, title))
             .OrderByDescending(candidate => candidate.Lookup.Lyrics!.IsSynced)
             .ThenBy(candidate => candidate.Gap)
             .FirstOrDefault();
@@ -384,6 +393,28 @@ internal sealed partial class LyricsClient
             .ThenBy(candidate => candidate.Gap)
             .Select(candidate => candidate.Lookup)
             .FirstOrDefault();
+    }
+
+    [GeneratedRegex(@"\s(?:feat\.?|ft\.?|featuring)\s.*$", RegexOptions.IgnoreCase)]
+    private static partial Regex OpenFeaturedArtists();
+
+    [GeneratedRegex(@"\s*[\(\[][^\)\]]*[\)\]]")]
+    private static partial Regex BracketText();
+
+    /// <summary>
+    /// LRCLIB finds words inside titles, so "Dil" also returns "Binte Dil". Version names, text in
+    /// brackets, guest artists, accents and "&amp;" do not make another song.
+    /// </summary>
+    internal static bool IsSameTitle(string candidate, string title)
+    {
+        static string[] Keys(string value) => new[] { value, CleanTitle(value), BracketText().Replace(value, ""), BracketText().Replace(CleanTitle(value), ""),
+            OpenFeaturedArtists().Replace(BracketText().Replace(value, ""), "") }
+            .Select(text => TitleKey(new string(text.Replace("&", "and").Normalize(System.Text.NormalizationForm.FormD)
+                .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark).ToArray())))
+            .Where(key => key.Length > 0).ToArray();
+        var wanted = Keys(title);
+        // A title of signs only, such as "?", has nothing to compare.
+        return wanted.Length == 0 || Keys(candidate).Intersect(wanted).Any();
     }
 
     private static string TitleKey(string title) =>

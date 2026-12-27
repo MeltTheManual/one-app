@@ -367,7 +367,8 @@ internal static partial class Program
             var before = window.Position;
             window.SetPlayback(before.TotalSeconds - 0.1, 234, playing: true);
             Assert(window.Position >= before - TimeSpan.FromMilliseconds(20), "A reading that is only a little early must not make the lyrics jump back.");
-            window.SetPlayback(41, 234, playing: true);
+            // Line 20 starts at 40 s and lasts 2 s, so a late timer still finds it.
+            window.SetPlayback(40, 234, playing: true);
             await Task.Delay(250);
             Assert(window.CurrentLineIndex == 20, "A jump in the song must move the lyrics to the new line.");
             window.StopPlayback();

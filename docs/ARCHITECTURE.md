@@ -15,6 +15,7 @@ control. There is no server.
 | `MainWindow.Lyrics.cs`, `Lyrics.cs`, `LyricsScript.cs`, `LyricsWindow.xaml(.cs)` | Lyrics window and LRCLIB client |
 | `AppPreferences.cs` | Settings file |
 | `SingleInstance.cs` | One running copy for each Windows user |
+| `EngineWatch.cs` | Time limit for closing when the web engine is frozen |
 
 ## Service views
 
@@ -26,12 +27,26 @@ control. There is no server.
   If the pause fails, the view stays muted. Spotify can continue when the user allows it.
 - A view that is hidden for 5 seconds changes to WebView2's low memory level. This is
   repeated every 2 minutes, because a page can take its memory back.
-- After a renderer failure the service reloads. After a full browser-process exit the views
-  are built again with the same profile.
+- After a renderer failure the service shows Try again, which loads it again. A page that only
+  froze comes back by itself. After a full browser-process exit, Try again builds the views
+  again with the same profile.
 
 WebView2 controls are separate native windows, so normal WPF content cannot cover them.
 For this reason the wheel is a WPF popup, and Settings, the guide and the popup panel hide
 the service view while they are open.
+
+## A frozen web engine
+
+Closing, showing or hiding a view waits for the browser process, with no time limit of its own. `EngineWatch`
+therefore starts a 5-second limit on its own thread when a real close begins. If the engine is
+frozen, it ends the browser process that One App started, then One App. Only `App` starts this
+limit, so tests that close a `MainWindow` do not end the test process. A healthy engine can need
+several seconds to end after its views closed; One App does not wait for that or end it. One App
+holds its instance mutex until it exits; a launch in that time waits and then opens normally.
+
+While One App is open, `EngineWatch` also sends the UI thread a signal every 2 seconds. When 10
+signals in a row get no answer, it ends only the engine. The UI thread then continues and One App
+shows Try again.
 
 ## Popups and links
 
@@ -39,7 +54,9 @@ the service view while they are open.
 
 - Blank popups, the service's own domains and known sign-in hosts open in a panel inside
   One App.
-- Other `http` and `https` addresses open in the default browser.
+- Other `http` and `https` addresses open in the default browser, but only after a click or
+  key press in the page. A page's own forwarding address, such as `youtube.com/redirect`,
+  counts as another website.
 - Other address types are blocked.
 
 Compare host names exactly or by a real subdomain. `x.com.evil.example` is not `x.com`; a
@@ -49,7 +66,8 @@ test covers this.
 
 `%LOCALAPPDATA%\OneApp\settings.json` holds the enabled services, both orders, close
 behavior, the Spotify choice and the window place. A save writes a temporary file and then
-replaces the old one. Missing or invalid values get safe defaults. `SchemaVersion` adds a
+replaces the old one. Missing or invalid values get safe defaults. If the file cannot be read,
+it is kept as `settings.backup.json` before a new one replaces it. `SchemaVersion` adds a
 new service once for existing users and keeps their other choices.
 
 ## Lyrics

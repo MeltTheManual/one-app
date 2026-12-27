@@ -120,7 +120,8 @@ while (((Get-Date) - $start).TotalMinutes -lt $MaxMinutes) {
     foreach ($id in $tree.Keys) {
         $m = [OneAppMemory]::Read($id)
         if (-not $m) { continue }
-        $writer.WriteLine(('{0},{1},{2},{3},{4},{5:F1},{6:F1},{7:F1},{8:F2}' -f $now.ToString('HH:mm:ss'), $elapsed, $window, $id, $tree[$id], $m[0], $m[1], $m[2], $m[3]))
+        # Invariant numbers: a decimal comma would add columns.
+        $writer.WriteLine([string]::Format([cultureinfo]::InvariantCulture, '{0},{1},{2},{3},{4},{5:F1},{6:F1},{7:F1},{8:F2}', $now.ToString('HH:mm:ss'), $elapsed, $window, $id, $tree[$id], $m[0], $m[1], $m[2], $m[3]))
         $rows++
     }
     Start-Sleep -Milliseconds ([int]($SampleSeconds * 1000))

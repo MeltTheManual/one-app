@@ -55,7 +55,8 @@ the new Setup. Your sign-ins stay.
 ## Build and run
 
 You need Windows 10 22H2 or Windows 11 (x64), the
-[.NET 8 SDK](https://dotnet.microsoft.com/download) or newer, and the
+[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) (a newer SDK also needs the
+.NET 8 Desktop Runtime), and the
 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which most
 updated Windows PCs already have.
 
@@ -68,7 +69,7 @@ dotnet run --project src/OneApp
 To build an installer, install [Inno Setup 6](https://jrsoftware.org/isdl.php) and run:
 
 ```powershell
-powershell -File scripts/Build-Setup.ps1 -CompilerPath "<path to ISCC.exe>"
+powershell -ExecutionPolicy Bypass -File scripts/Build-Setup.ps1 -CompilerPath "<path to ISCC.exe>"
 ```
 
 The result is in `artifacts\setup-<id>\release`. The installer is not signed, so Windows

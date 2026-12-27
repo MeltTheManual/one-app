@@ -2,6 +2,7 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Drawing
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $svgPath = Join-Path $projectRoot 'src\OneApp\Assets\OneApp.svg'
@@ -14,11 +15,6 @@ if (-not (Test-Path -LiteralPath $svgPath -PathType Leaf)) {
 }
 
 New-Item -ItemType Directory -Path $workRoot -Force | Out-Null
-
-if (Test-Path -LiteralPath $iconPath -PathType Leaf) {
-    $previousIcon = Join-Path $workRoot 'previous-OneApp.ico'
-    Move-Item -LiteralPath $iconPath -Destination $previousIcon
-}
 
 $sizes = @(16, 20, 24, 32, 40, 48, 64, 128, 256)
 $images = foreach ($size in $sizes) {
@@ -104,6 +100,12 @@ $images = foreach ($size in $sizes) {
         Size = $size
         Bytes = [System.IO.File]::ReadAllBytes($pngPath)
     }
+}
+
+# Every image exists now, so a failure above leaves the current icon in place.
+if (Test-Path -LiteralPath $iconPath -PathType Leaf) {
+    $previousIcon = Join-Path $workRoot 'previous-OneApp.ico'
+    Move-Item -LiteralPath $iconPath -Destination $previousIcon
 }
 
 $stream = [System.IO.File]::Open($iconPath, [System.IO.FileMode]::CreateNew)

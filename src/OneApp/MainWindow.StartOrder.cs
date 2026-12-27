@@ -277,6 +277,7 @@ public partial class MainWindow
         try
         {
             SavePreferences(preferences);
+            ClearSettingsNotice();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
