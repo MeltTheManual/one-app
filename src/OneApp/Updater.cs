@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
@@ -128,8 +127,10 @@ internal sealed partial class Updater
             Set(isDownloaded ? UpdatePhase.Ready : keepsFailure ? UpdatePhase.DownloadFailed : UpdatePhase.Available);
             return true;
         }
-        catch (Exception ex) when (IsExpectedFailure(ex))
+        catch (Exception)
         {
+            // Any failure, because an error that ended One App here would come back at each start,
+            // and then no update could repair it.
             if (showsCheck && Phase == UpdatePhase.Checking) Set(UpdatePhase.CheckFailed);
             return false;
         }
@@ -157,7 +158,7 @@ internal sealed partial class Updater
             await Task.Run(() => DownloadAsync(release, progress));
             Set(UpdatePhase.Ready);
         }
-        catch (Exception ex) when (IsExpectedFailure(ex))
+        catch (Exception)
         {
             Set(UpdatePhase.DownloadFailed);
         }
@@ -195,9 +196,9 @@ internal sealed partial class Updater
             Set(UpdatePhase.DownloadFailed);
             return false;
         }
-        catch (Exception ex) when (ex is Win32Exception || IsExpectedFailure(ex))
+        catch (Exception)
         {
-            // Windows or a security program did not let Setup run.
+            // For example, Windows or a security program did not let Setup run.
             Set(UpdatePhase.StartFailed);
             return false;
         }
@@ -340,9 +341,6 @@ internal sealed partial class Updater
     }
 
     private static Version ThreeParts(Version version) => new(version.Major, version.Minor, Math.Max(0, version.Build));
-
-    private static bool IsExpectedFailure(Exception ex) => ex is HttpRequestException or OperationCanceledException
-        or IOException or InvalidDataException or InvalidOperationException or JsonException or UnauthorizedAccessException;
 
     [GeneratedRegex(@"\Av\d{1,5}\.\d{1,5}\.\d{1,5}\z")]
     private static partial Regex TagPattern();

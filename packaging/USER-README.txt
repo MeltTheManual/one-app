@@ -50,8 +50,8 @@ needs internet access. The websites need internet access too.
 Website sign-in and signup remain subject to each service's policies. Sign-in
 windows and pages from the same site open in a panel inside One App; choose Back
 to return to the service. Links to other websites open in your normal browser.
-A second popup opened from that panel can still open its own window. One App starts with Windows only if you turn that on
-in Settings.
+A second popup opened from that panel can still open its own window.
+One App starts with Windows only if you turn that on in Settings.
 
 
 LYRICS

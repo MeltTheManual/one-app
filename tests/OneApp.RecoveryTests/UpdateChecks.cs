@@ -41,6 +41,8 @@ internal static partial class Program
         /// <summary>What the download really gives; the listed file when null.</summary>
         public byte[]? Sent;
         public bool IsOffline;
+        /// <summary>An error that nobody planned for.</summary>
+        public Exception? Surprise;
         public bool BreaksDownload;
         public TaskCompletionSource? Gate;
         /// <summary>An answer from something between One App and GitHub.</summary>
@@ -59,6 +61,7 @@ internal static partial class Program
             Requests++;
             UserAgent = request.Headers.UserAgent.ToString();
             if (IsOffline) throw new HttpRequestException("offline");
+            if (Surprise is not null) throw Surprise;
             if (request.RequestUri!.Host == "api.github.com")
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = Answer ?? new StringContent(Json()) };
             if (Gate is not null) await Gate.Task;
@@ -82,9 +85,11 @@ internal static partial class Program
         public readonly string Folder = Path.Combine(Path.GetTempPath(), $"OneApp-update-tests-{Guid.NewGuid():N}");
         public readonly List<ProcessStartInfo> Started = new();
         public bool Starts = true;
+        public Exception? StartError;
         public Updater New(string current = "0.3.45.0") => new(new Version(current), Folder, GitHub, info =>
         {
             Started.Add(info);
+            if (StartError is not null) throw StartError;
             return Starts;
         });
         public string Setup => Path.Combine(Folder, "OneApp-Setup-9.9.9.exe");
@@ -161,6 +166,9 @@ internal static partial class Program
         Assert(restarted.Phase == UpdatePhase.Ready, "After a restart the finished download must still count.");
         fixture.Starts = false;
         Assert(!await restarted.StartSetupAsync() && restarted.Phase == UpdatePhase.StartFailed, "One App must stay open when Setup does not start.");
+        fixture.StartError = new NotSupportedException("surprise");
+        Assert(!await restarted.StartSetupAsync() && restarted.Phase == UpdatePhase.StartFailed, "An unknown error must not end One App when Setup starts.");
+        fixture.StartError = null;
         fixture.Starts = true;
         Assert(await restarted.StartSetupAsync(), "The second try must start Setup.");
         var info = fixture.Started[^1];
@@ -193,6 +201,11 @@ internal static partial class Program
         await updater.CheckAsync(quiet: true);
         Assert(updater.Phase == UpdatePhase.DownloadFailed, "A quiet check must not hide the failure.");
         fixture.GitHub.BreaksDownload = false;
+        fixture.GitHub.Surprise = new NotSupportedException("surprise");
+        await updater.DownloadAsync();
+        Assert(updater.Phase == UpdatePhase.DownloadFailed, "An unknown error must not end One App during a download.");
+        Assert(!await fixture.New().CheckAsync(quiet: true), "An unknown error must not end One App at start.");
+        fixture.GitHub.Surprise = null;
         await updater.DownloadAsync();
         Assert(updater.Phase == UpdatePhase.Ready, "Try again must finish the download.");
     }
