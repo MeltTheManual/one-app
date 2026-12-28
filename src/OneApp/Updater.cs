@@ -85,12 +85,12 @@ internal sealed partial class Updater
     /// Only a copy that Setup installed can be replaced by Setup. A development build does not
     /// look for updates.
     /// </summary>
-    internal static bool IsInstalledCopy(string appFolder)
-    {
-        var installed = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "One App");
-        return string.Equals(Path.TrimEndingDirectorySeparator(appFolder), installed, StringComparison.OrdinalIgnoreCase)
+    internal static bool IsInstalledCopy(string appFolder) => IsInstalledCopy(appFolder,
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "One App"));
+
+    internal static bool IsInstalledCopy(string appFolder, string setupFolder) =>
+        string.Equals(Path.TrimEndingDirectorySeparator(appFolder), setupFolder, StringComparison.OrdinalIgnoreCase)
             && File.Exists(Path.Combine(appFolder, "unins000.exe"));
-    }
 
     /// <summary>Returns false when the check failed.</summary>
     /// <param name="quiet">A check that the user did not ask for shows only an update, never a failure.</param>
@@ -203,20 +203,24 @@ internal sealed partial class Updater
         }
     }
 
-    /// <summary>/SILENT shows only the progress window. An update never adds a Desktop shortcut.</summary>
+    /// <summary>
+    /// /SILENT shows only the progress window. It has no Cancel, because Setup does not put back the
+    /// files that it already replaced. An update never adds a Desktop shortcut.
+    /// </summary>
     internal static string SetupArguments(int processId) =>
-        $"/SILENT /NORESTART /MERGETASKS=\"!desktopicon\" /WAITPID={processId}";
+        $"/SILENT /NOCANCEL /NORESTART /MERGETASKS=\"!desktopicon\" /WAITPID={processId}";
 
     private async Task<UpdateRelease> FindLatestAsync()
     {
         using var limit = new CancellationTokenSource(CheckLimit);
         using var response = await http.GetAsync(LatestReleaseAddress, limit.Token).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
-        return ReadRelease(await response.Content.ReadAsStringAsync(limit.Token).ConfigureAwait(false));
+        // Bytes, because a network filter can answer with a text encoding that .NET does not know.
+        return ReadRelease(await response.Content.ReadAsByteArrayAsync(limit.Token).ConfigureAwait(false));
     }
 
     /// <summary>Reads GitHub's answer. Throws <see cref="InvalidDataException"/> when it is not usable.</summary>
-    internal static UpdateRelease ReadRelease(string json)
+    internal static UpdateRelease ReadRelease(byte[] json)
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -230,7 +234,7 @@ internal sealed partial class Updater
                 var address = $"{ReleasesAddress}download/{tag}/{SetupName}";
                 if (Text(asset, "browser_download_url") == address
                     && Text(asset, "digest") is { } digest && DigestPattern().IsMatch(digest)
-                    && asset.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes)
+                    && asset.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Number && size.TryGetInt64(out var bytes)
                     && bytes is > 0 and <= LargestSetup)
                     return new UpdateRelease(version, new Uri(address), bytes, digest["sha256:".Length..].ToLowerInvariant(),
                         new Uri($"{ReleasesAddress}tag/{tag}"));
@@ -338,7 +342,7 @@ internal sealed partial class Updater
     private static Version ThreeParts(Version version) => new(version.Major, version.Minor, Math.Max(0, version.Build));
 
     private static bool IsExpectedFailure(Exception ex) => ex is HttpRequestException or OperationCanceledException
-        or IOException or InvalidDataException or JsonException or UnauthorizedAccessException;
+        or IOException or InvalidDataException or InvalidOperationException or JsonException or UnauthorizedAccessException;
 
     [GeneratedRegex(@"\Av\d{1,5}\.\d{1,5}\.\d{1,5}\z")]
     private static partial Regex TagPattern();

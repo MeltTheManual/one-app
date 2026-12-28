@@ -90,8 +90,8 @@ This protects against a broken or changed download. It does not protect against 
 controls the GitHub account, because Setup is not signed.
 
 One App starts Setup with `/WAITPID=` and its own process ID, then quits. Setup waits for that
-process, installs silently with a progress window and opens One App again. It does so also when
-the installation failed.
+process, installs with only a progress window and opens One App again. It also opens One App when
+the installation stops with an error, but not when Windows ends Setup before it can work.
 
 ## Tests
 

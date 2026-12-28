@@ -23,6 +23,12 @@ internal static partial class Program
         await Check("Update: only the copy that Setup installed updates itself", () =>
         {
             Assert(!Updater.IsInstalledCopy(AppContext.BaseDirectory), "A development build must not look for updates.");
+            using var fixture = new UpdateFixture();
+            Directory.CreateDirectory(fixture.Folder);
+            Assert(!Updater.IsInstalledCopy(fixture.Folder, fixture.Folder), "A folder without Setup's uninstaller is not installed.");
+            File.WriteAllText(Path.Combine(fixture.Folder, "unins000.exe"), "");
+            Assert(Updater.IsInstalledCopy(fixture.Folder + Path.DirectorySeparatorChar, fixture.Folder), "The installed copy must update itself.");
+            Assert(!Updater.IsInstalledCopy(fixture.Folder, fixture.Folder + " 2"), "A copy in another place must not update itself.");
             return Task.CompletedTask;
         });
     }
@@ -37,6 +43,8 @@ internal static partial class Program
         public bool IsOffline;
         public bool BreaksDownload;
         public TaskCompletionSource? Gate;
+        /// <summary>An answer from something between One App and GitHub.</summary>
+        public HttpContent? Answer;
         public int Requests;
         public string? UserAgent;
 
@@ -52,7 +60,7 @@ internal static partial class Program
             UserAgent = request.Headers.UserAgent.ToString();
             if (IsOffline) throw new HttpRequestException("offline");
             if (request.RequestUri!.Host == "api.github.com")
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json()) };
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = Answer ?? new StringContent(Json()) };
             if (Gate is not null) await Gate.Task;
             var data = Sent ?? Setup;
             return new HttpResponseMessage(HttpStatusCode.OK)
@@ -89,13 +97,14 @@ internal static partial class Program
     private static Task UpdateReleaseChecks()
     {
         var github = new PretendGitHub();
-        var release = Updater.ReadRelease(github.Json());
+        UpdateRelease Read(string json) => Updater.ReadRelease(System.Text.Encoding.UTF8.GetBytes(json));
+        var release = Read(github.Json());
         Assert(release.Version == new Version(9, 9, 9) && release.Size == github.Setup.Length
             && release.Page.AbsoluteUri == "https://github.com/MeltTheManual/one-app/releases/tag/v9.9.9", "A complete release must be read.");
 
         void Refuse(string json, string reason)
         {
-            try { Updater.ReadRelease(json); }
+            try { Read(json); }
             catch (InvalidDataException) { return; }
             throw new InvalidOperationException(reason);
         }
@@ -110,6 +119,8 @@ internal static partial class Program
         foreach (var tag in new[] { "9.9.9", "v9.9", "v9.9.9-beta", "v9.9.9/../x", "latest", "" })
             Refuse(new PretendGitHub { Tag = tag }.Json(), $"The tag '{tag}' must not count.");
         Refuse("[]", "A list is not a release.");
+        foreach (var size in new[] { "null", "\"700000\"", "0", "-1", "1.5", "99999999999" })
+            Refuse(github.Json().Replace($"\"size\":{github.Setup.Length}", $"\"size\":{size}"), $"The size {size} must not count.");
         return Task.CompletedTask;
     }
 
@@ -154,7 +165,8 @@ internal static partial class Program
         Assert(await restarted.StartSetupAsync(), "The second try must start Setup.");
         var info = fixture.Started[^1];
         Assert(info.FileName == fixture.Setup && info.Arguments.Contains($"/WAITPID={Environment.ProcessId}")
-            && info.Arguments.Contains("!desktopicon") && !info.UseShellExecute, "Setup must wait for this copy and add no Desktop shortcut.");
+            && info.Arguments.Contains("!desktopicon") && info.Arguments.Contains("/NOCANCEL") && !info.UseShellExecute,
+            "Setup must wait for this copy, add no Desktop shortcut and not stop in the middle.");
     }
 
     private static async Task UpdateBadDownloadChecks()
@@ -211,6 +223,14 @@ internal static partial class Program
         Assert(!await updater.CheckAsync(quiet: true) && updater.Phase == UpdatePhase.Idle, "A quiet check must not show a failure.");
         Assert(!await updater.CheckAsync(quiet: false) && updater.Phase == UpdatePhase.CheckFailed, "A check by the user must show its failure.");
         fixture.GitHub.IsOffline = false;
+        foreach (var charset in new[] { "utf8", "windows-1256", "nonsense" })
+        {
+            var page = new ByteArrayContent("<html>Blocked</html>"u8.ToArray());
+            page.Headers.TryAddWithoutValidation("Content-Type", $"text/html; charset={charset}");
+            fixture.GitHub.Answer = page;
+            Assert(!await updater.CheckAsync(quiet: true), $"A block page in {charset} must only fail the check.");
+        }
+        fixture.GitHub.Answer = null;
         var both = new[] { updater.CheckAsync(quiet: true), updater.CheckAsync(quiet: false) };
         Assert(updater.Phase == UpdatePhase.Checking, "The user must see that the check runs.");
         await Task.WhenAll(both);
@@ -255,15 +275,19 @@ internal static partial class Program
 
         update.GitHub.Gate = new TaskCompletionSource();
         Click(start);
-        Assert(((string)start.Content).StartsWith("Downloading") && !start.IsEnabled && !button.IsEnabled, "A running download cannot start twice.");
+        var running = update.GitHub.Requests;
+        Click(start);
+        Click(button);
+        Assert(((string)start.Content).StartsWith("Downloading") && !start.IsHitTestVisible && !button.IsHitTestVisible
+            && update.GitHub.Requests <= running + 1, "A running download cannot start twice.");
         update.GitHub.Sent = new byte[5];
         update.GitHub.Gate.SetResult();
         await Until(UpdatePhase.DownloadFailed);
-        Assert((string)start.Content == "Try update again" && start.IsEnabled, "A failed download must offer Try again.");
+        Assert((string)start.Content == "Try update again" && start.IsHitTestVisible, "A failed download must offer Try again.");
         update.GitHub.Sent = null;
         Click(start);
         await Until(UpdatePhase.Ready);
-        Assert((string)start.Content == "Restart to update" && (string)button.Content == "Restart to update" && start.IsEnabled,
+        Assert((string)start.Content == "Restart to update" && (string)button.Content == "Restart to update" && start.IsHitTestVisible,
             "A finished download waits for the user.");
         Assert(update.Started.Count == 0, "Setup must not start without the last click.");
         update.Starts = false;

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -12,6 +13,7 @@ public partial class MainWindow
     private static readonly TimeSpan UpdateCheckRetryInterval = TimeSpan.FromMinutes(10);
     private Updater? updater;
     private DispatcherTimer? updateTimer;
+    private UpdatePhase announcedUpdatePhase;
 
     /// <summary>Only the installed app calls this, so tests and development builds stay offline.</summary>
     internal void UseUpdater(Updater value, bool checkNow = true)
@@ -107,7 +109,8 @@ public partial class MainWindow
         foreach (var button in new[] { UpdateCardButton, StartUpdateButton })
         {
             button.Content = action;
-            button.IsEnabled = !isBusy;
+            // Not disabled, because a disabled button loses the keyboard focus. A busy updater ignores it.
+            button.IsHitTestVisible = !isBusy;
             button.Background = UpdateButtonFill(updater.Phase, updater.Progress);
             button.Foreground = new SolidColorBrush(updater.Phase is UpdatePhase.Ready
                 ? System.Windows.Media.Color.FromRgb(0x06, 0x13, 0x16) : System.Windows.Media.Color.FromRgb(0xF4, 0xF7, 0xFB));
@@ -118,6 +121,15 @@ public partial class MainWindow
 
         SettingsGearDot.Visibility = updater.HasUpdate ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(SettingsGear, updater.HasUpdate ? "Settings, update available" : "Settings");
+        if (announcedUpdatePhase != updater.Phase)
+        {
+            announcedUpdatePhase = updater.Phase;
+            // WPF tells a screen reader about new text only when asked.
+            if (UpdateCardText.IsVisible)
+                UIElementAutomationPeer.CreatePeerForElement(UpdateCardText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            else if (StartUpdateButton.IsVisible)
+                UIElementAutomationPeer.CreatePeerForElement(StartUpdateButton)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
         // While Settings is open the card keeps its place, so nothing moves under the pointer.
         if (!isSettingsOpen) PlaceUpdateCard();
     }

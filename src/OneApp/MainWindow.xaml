@@ -970,7 +970,7 @@
             <!-- Outside the scrolled content, so a late update never moves the tiles under the pointer. -->
             <Button x:Name="StartUpdateButton" Click="UpdateButton_Click" Visibility="Collapsed"
                     Style="{StaticResource UpdateButton}" HorizontalAlignment="Right" VerticalAlignment="Top"
-                    Margin="0,20,24,0" />
+                    Margin="0,20,24,0" AutomationProperties.LiveSetting="Polite" />
         </Grid>
         <Grid x:Name="QuickGuidePanel" Panel.ZIndex="40" Visibility="Collapsed"
               TextOptions.TextFormattingMode="Display">
