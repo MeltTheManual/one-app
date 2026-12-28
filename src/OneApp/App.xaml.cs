@@ -49,6 +49,7 @@ public partial class App : System.Windows.Application
         main.QuitStarted += BeginClose;
         MainWindow = main;
         main.Show();
+        if (Updater.IsInstalledCopy(AppContext.BaseDirectory)) main.UseUpdater(new Updater());
         // 20 seconds without an answer: a view waits for a frozen engine.
         EngineWatch.WatchUiThread(answer => Dispatcher.BeginInvoke(DispatcherPriority.Send, answer), TimeSpan.FromSeconds(2), 10);
     }

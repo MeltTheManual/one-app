@@ -16,6 +16,7 @@ control. There is no server.
 | `AppPreferences.cs` | Settings file |
 | `SingleInstance.cs` | One running copy for each Windows user |
 | `EngineWatch.cs` | Time limit for closing when the web engine is frozen |
+| `Updater.cs`, `MainWindow.Updates.cs` | Finds, downloads and starts an update; its buttons |
 
 ## Service views
 
@@ -76,11 +77,28 @@ While the lyrics window is open, One App reads the song from the Spotify page's 
 session once a second and asks LRCLIB for timed lyrics. Answers stay in memory only. For
 Hindi, Urdu and Punjabi songs, One App prefers Urdu script or Roman letters.
 
+## Updates
+
+Only the copy that Setup installed looks for updates, so tests and development builds stay
+offline. `Updater` reads the latest release from GitHub's public API. It accepts only a tag such
+as `v1.2.3` with an `OneApp-Setup.exe` at One App's own release address and a SHA-256 in the
+answer. A release without these is ignored, so publish a release only with its files.
+
+The download goes to `%LOCALAPPDATA%\OneApp\Updates`. It must have the listed size and
+SHA-256. One App checks the file again while it holds it open, right before it starts Setup.
+This protects against a broken or changed download. It does not protect against a person who
+controls the GitHub account, because Setup is not signed.
+
+One App starts Setup with `/WAITPID=` and its own process ID, then quits. Setup waits for that
+process, installs with only a progress window and opens One App again. It also opens One App when
+the installation stops with an error, but not when Windows ends Setup before it can work.
+
 ## Tests
 
 - `tests/OneApp.RecoveryTests` runs the real window off-screen with temporary settings. It
   does not read or change the settings or profile of an installed One App. `--browser` adds
-  checks with a real web engine and a temporary profile.
+  checks with a real web engine and a temporary profile. `--update-live` downloads the latest
+  public Setup through the updater, but does not start it.
 - `tests/OneApp.LaunchTests` checks the single-instance rules.
 - `tests/Install-OneApp.Tests.ps1` checks that the development installer does not replace an
   installation made by Setup.

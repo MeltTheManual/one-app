@@ -39,8 +39,16 @@ your download, compare its SHA-256 with the value on the release page:
 Get-FileHash OneApp-Setup.exe
 ```
 
-One App does not update itself. For a newer version, quit One App from its tray icon and run
-the new Setup. Your sign-ins stay.
+## Update
+
+One App looks for a new version when it opens and every six hours. When there is one, the start
+screen and Settings show **Update to** with the version, and the Settings gear on the wheel has a
+dot. Choose it to download the update, then choose **Restart to update**. One App closes,
+installs the update and opens again. Your sign-ins and settings stay. Nothing downloads or
+installs before you choose it.
+
+Version 0.3.44 and older do not have this. Quit One App from its tray icon and run the new
+Setup once.
 
 ## Privacy
 
@@ -51,6 +59,8 @@ the new Setup. Your sign-ins stay.
   web traffic.
 - While the lyrics window is open, One App sends the song title, artist, album and length
   to [LRCLIB](https://lrclib.net) to find the lyrics. It sends no account data.
+- To look for a new version, One App asks GitHub for its latest release. GitHub sees your IP
+  address and your One App version, as with any download.
 
 ## Build and run
 

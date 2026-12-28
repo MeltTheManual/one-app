@@ -67,6 +67,7 @@ internal static partial class Program
                 await Check("Music setting has no hover popup", () => NoGeneralHoverPopup("KeepMusicPlayingSetting"));
                 await Check("Windows startup setting has no hover popup", () => NoGeneralHoverPopup("StartupSetting"));
                 await BugFixChecks();
+                await UpdateChecks();
                 await Check("Close to tray setting has no hover popup", () => NoGeneralHoverPopup("CloseToTraySetting"));
                 await Check("Sign-in and same-site popups stay in One App; other sites go to the browser", PopupTargetChecks);
                 await Check("Lyrics: timed, plain and instrumental lyrics parse correctly", LyricsParseChecks);
@@ -79,6 +80,8 @@ internal static partial class Program
                 await Check("Lyrics: the window follows the song, fits long lines and shows each state", LyricsWindowChecks);
                 await Check("Lyrics: Urdu script wins over Hindi script; Hindi script falls back to Roman letters", LyricsScriptChecks);
                 await Check("Lyrics: Urdu lyrics flow right to left in an Urdu font", LyricsUrduWindowChecks);
+                if (args.Contains("--update-live"))
+                    await Check("Update: the latest public release downloads and matches (needs the network)", UpdateLiveChecks);
                 if (args.Contains("--lyrics-live"))
                     await Check("Lyrics: LRCLIB finds timed lyrics, cleans titles and reports a missing song", LyricsLiveChecks);
                 if (args.Contains("--lyrics-preview"))
@@ -104,6 +107,7 @@ internal static partial class Program
                 if (args.Contains("--settings-preview"))
                 {
                     await Check("Settings layout at normal and minimum size", SettingsPreview);
+                    await Check("Update button and card in every state", UpdatePreview);
                     await Check("Start screen order editor at normal and minimum size", StartOrderPreview);
                     await Check("Start chooser layout at normal and minimum size", StartChooserPreview);
                     await Check("Guide layout at normal and minimum size", GuidePreview);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.45
+
+- One App updates itself. When there is a new version, choose **Update to** on the start screen
+  or in Settings, then **Restart to update**. A dot on the Settings gear shows that an update
+  waits.
+- Settings shows your version and has **Check for updates**.
+
 ## 0.3.44
 
 Closing and starting:
