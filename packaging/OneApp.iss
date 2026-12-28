@@ -90,7 +90,48 @@ ConfirmUninstall=Do you want to uninstall One App?%n%nYour saved website sign-in
 
 [Code]
 const
+  // One App ends itself after 7 seconds at most, also when its web engine is frozen.
+  UpdateWaitMilliseconds = 30000;
+  ProcessSynchronize = $00100000;
   WebViewClientKey = 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+
+function OpenProcess(Access: DWORD; InheritHandle: BOOL; ProcessId: DWORD): THandle;
+  external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Handle: THandle; Milliseconds: DWORD): DWORD;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+// One App starts Setup with its own process ID when the user updates from inside the app.
+function UpdatedProcessId: DWORD;
+begin
+  Result := StrToIntDef(ExpandConstant('{param:WAITPID|0}'), 0);
+end;
+
+function InitializeSetup: Boolean;
+var
+  Process: THandle;
+begin
+  Result := True;
+  if UpdatedProcessId = 0 then
+    Exit;
+  Process := OpenProcess(ProcessSynchronize, False, UpdatedProcessId);
+  if Process = 0 then
+    Exit;
+  WaitForSingleObject(Process, UpdateWaitMilliseconds);
+  CloseHandle(Process);
+end;
+
+// An update opens One App again, also when Setup could not install it.
+procedure DeinitializeSetup;
+var
+  App: String;
+  ResultCode: Integer;
+begin
+  App := ExpandConstant('{localappdata}\Programs\One App\One App.exe');
+  if (UpdatedProcessId <> 0) and FileExists(App) then
+    Exec(App, '', ExtractFileDir(App), SW_SHOWNORMAL, ewNoWait, ResultCode);
+end;
 
 function HasRuntimeAt(Root: Integer): Boolean;
 var

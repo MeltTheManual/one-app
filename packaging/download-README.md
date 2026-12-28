@@ -57,8 +57,10 @@ pages reload and unsaved drafts may be lost.
 
 ## Updates and uninstall
 
-Quit One App through its tray menu before running a newer installer. There is no
-automatic update service. Remove One App through Windows Settings, Apps,
+When there is a new version, One App shows **Update to** on the start screen and in
+Settings. Choose it, then choose **Restart to update**. Nothing downloads or installs
+before you choose it. Before you run a newer installer yourself, quit One App through
+its tray menu. Remove One App through Windows Settings, Apps,
 Installed apps. Updates and uninstall retain your local website data. Uninstall
 also leaves the shared Microsoft WebView2 Runtime in place.
 
@@ -67,7 +69,6 @@ also leaves the shared Microsoft WebView2 Runtime in place.
 - Websites can refresh their own pages, so an exact return to your place is not guaranteed.
 - A second popup opened from the sign-in panel can still open its own window.
 - Spotify needs the Widevine copy protection that Microsoft WebView2 includes.
-- There is no automatic update.
 
 Service names and marks belong to their owners. One App is not endorsed by YouTube,
 Spotify, X, Reddit, WhatsApp, GitHub, Instagram, HackerTube or LinkedIn. Third-party

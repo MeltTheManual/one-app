@@ -13,6 +13,8 @@
     "src/OneApp/MainWindow.WheelLayout.cs",
     "src/OneApp/MainWindow.Popups.cs",
     "src/OneApp/MainWindow.Lyrics.cs",
+    "src/OneApp/MainWindow.Updates.cs",
+    "src/OneApp/Updater.cs",
     "src/OneApp/Lyrics.cs",
     "src/OneApp/LyricsScript.cs",
     "src/OneApp/LyricsWindow.xaml",

@@ -128,7 +128,7 @@ public partial class MainWindow
         var overAction = overGear || overFullscreen || overLyrics;
         SetHoveredService(overAction ? null : ServiceFromWheelPoint(Mouse.GetPosition(WheelCanvas)));
         UpdateFullscreenActionPresentation();
-        WheelSelectionText.Text = overGear ? "Settings"
+        WheelSelectionText.Text = overGear ? (updater is { HasUpdate: true } ? "Update" : "Settings")
             : overFullscreen ? FullscreenActionLabel
             : overLyrics ? LyricsActionLabel
             : hoveredService is { } service ? ServiceDisplayName(service) : string.Empty;
@@ -191,6 +191,8 @@ public partial class MainWindow
         BuildWheelLayoutEditor();
         UpdateSettingsHomeTarget();
         SettingsVersionText.Text = $"One App {AppVersionText}";
+        PlaceUpdateCard();
+        if (updater is { HasUpdate: true }) SettingsScroll.ScrollToTop();
         foreach (var (service, view) in views)
         {
             view.Visibility = Visibility.Hidden;

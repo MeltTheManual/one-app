@@ -34,7 +34,11 @@ Your cookies and sign-ins stay in your Windows user profile at:
 Never send this folder to anyone. The services still receive their normal web
 traffic. One App adds no account sync or telemetry.
 
-To update, Quit One App from the tray and run the newer Setup file. To uninstall,
+When there is a new version, One App shows "Update to" on the start screen and in
+Settings, and a dot on the Settings gear. Choose it, then choose Restart to update.
+Finish open drafts first. One App closes, installs the update and opens again. Nothing
+downloads or installs before you choose it. To look for a new version, One App asks
+GitHub (https://github.com) for its latest release. To uninstall,
 open Windows Settings, Apps, Installed apps, and choose One App. Updates and
 uninstall leave your website data in place. Uninstall does not remove the shared
 Microsoft WebView2 Runtime.
@@ -46,8 +50,7 @@ needs internet access. The websites need internet access too.
 Website sign-in and signup remain subject to each service's policies. Sign-in
 windows and pages from the same site open in a panel inside One App; choose Back
 to return to the service. Links to other websites open in your normal browser.
-A second popup opened from that panel can still open its own window. There is no
-automatic update service. One App starts with Windows only if you turn that on
+A second popup opened from that panel can still open its own window. One App starts with Windows only if you turn that on
 in Settings.
 
 
